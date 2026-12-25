@@ -296,7 +296,7 @@
   </style>
 </head>
 <body>
-  <!-- Floating Starlight & Gold Dust Canvas -->
+  <!-- Floating Starlight, Snowfall & Celebration Canvas -->
   <canvas id="starfieldCanvas"></canvas>
 
   <div class="relative z-10 min-h-[100dvh] flex flex-col items-center px-2.5 sm:px-6 py-2.5 sm:py-5">
@@ -363,7 +363,7 @@
 
         <p class="text-xs sm:text-base text-emerald-100/85 max-w-lg mx-auto leading-relaxed mb-6">
           Blow the pitch pipe to set the key, listen as the quartet sings a classic or holiday barbershop tag in warm
-          <span class="text-amber-200 font-semibold">SSAA "Ahh" harmony</span>, and slide your missing voice into pure
+          <span class="text-amber-200 font-semibold">SSAA "Ahh" harmony</span>, and sing or slide your missing voice into pure
           <span class="text-amber-200 font-semibold">Just Intonation</span> until the overtones lock and ring!
         </p>
 
@@ -386,7 +386,7 @@
         </p>
       </section>
 
-      <!-- In-App Microphone Status Banner (replaces alert()) -->
+      <!-- In-App Microphone Status Banner -->
       <div id="micToast" class="hidden w-full mb-3 px-4 py-2.5 rounded-2xl bg-amber-400/15 border border-amber-300/45 text-amber-100 text-xs sm:text-sm text-center fade-in">
         <span id="micToastText"></span>
       </div>
@@ -429,7 +429,7 @@
               </button>
               <div class="text-left">
                 <h2 class="font-serif-stage text-lg sm:text-2xl text-amber-100 leading-tight">Blow the Pitch Pipe</h2>
-                <p class="text-xs text-emerald-100/80 mt-0.5">
+                <p id="step1Instruction" class="text-xs text-emerald-100/80 mt-0.5">
                   Slide to match the tonic note by ear, then lock it in.
                 </p>
               </div>
@@ -751,27 +751,24 @@
     // Stereo panning per voice index (Bass, Baritone, Lead, Tenor)
     const VOICE_PAN = [0.32, 0.14, -0.14, -0.32];
 
+    // Exact SSAA-friendly Bass tonic range: F3 (174.61 Hz) to C4 (261.63 Hz)
     const KEYS = [
       { display: 'F',  freq: 349.23, bassBase: 174.61 },
+      { display: 'G♭', freq: 369.99, bassBase: 185.00 },
       { display: 'G',  freq: 392.00, bassBase: 196.00 },
       { display: 'A♭', freq: 415.30, bassBase: 207.65 },
       { display: 'A',  freq: 440.00, bassBase: 220.00 },
       { display: 'B♭', freq: 466.16, bassBase: 233.08 },
-      { display: 'C',  freq: 523.25, bassBase: 261.63 },
-      { display: 'E♭', freq: 311.13, bassBase: 207.65 * 0.75 * 2 } // Eb3 ~ 155.56 -> use 233/2? Let's use clean Eb3=155.56 or Eb4=311.13
+      { display: 'C',  freq: 523.25, bassBase: 261.63 }
     ];
-    // Clean exact frequency for Eb (Eb3 = 155.56 Hz is low for SSAA, so use Eb4 = 311.13 Hz and base = 207.65? No, Eb3*1.5 isn't Eb; use F3..C4 range for SSAA Bass!)
-    KEYS[6] = { display: 'E♭', freq: 311.13, bassBase: 233.08 * (311.13 / 233.08) * 0.75 }; // Let's simply use D4/A3 or F3-C4!
-    // Replace index 6 cleanly with Key of D (D4 = 293.66 Hz, Bass base = 196? No, D3 = 146.83 is low, so D4 = 293.66, base = 220? Keep tonic exact!)
-    // Exact SSAA-friendly Bass tonic range: F3 (174.61 Hz) to C4 (261.63 Hz).
-    KEYS[6] = { display: 'A♭', freq: 415.30, bassBase: 207.65 };
-    KEYS.splice(6, 1, { display: 'G♭', freq: 369.99, bassBase: 185.00 });
 
     const BARBERSHOP_TAGS = [
       {
         id: 'classic7th',
         name: 'Classic Barbershop 7th Tag',
         subtitle: 'I → IV → V7 → Ringing I7 (Pure 4:5:6:7 Just Intonation)',
+        // Tenor holds the added 7th so Kathy fills in a core triad tone (Bass, Baritone, or Lead)
+        allowedMissing: [0, 1, 2],
         steps: [
           { label: 'I',    duration: 780, ratios: [1, 5 / 4, 3 / 2, 2] },
           { label: 'IV',   duration: 780, ratios: [4 / 3, 5 / 3, 2, 8 / 3] },
@@ -783,6 +780,7 @@
         id: 'silentNightTag',
         name: 'Silent Night Holiday Tag',
         subtitle: '🎄 I → IV → V7 → Warm Peaceful Tonic (4:5:6:8)',
+        allowedMissing: [0, 1, 2, 3],
         steps: [
           { label: 'I',   duration: 740, ratios: [1, 5 / 4, 3 / 2, 2] },
           { label: 'IV',  duration: 840, ratios: [4 / 3, 5 / 3, 2, 8 / 3] },
@@ -794,6 +792,8 @@
         id: 'holidaySwipes',
         name: 'Holiday Swipes Tag',
         subtitle: '🎄 I → IV → iv → I6 (Lush Christmas Barbershop Major 6th)',
+        // Tenor holds the added 6th so Kathy fills in a core triad tone (Bass, Baritone, or Lead)
+        allowedMissing: [0, 1, 2],
         steps: [
           { label: 'I',    duration: 740, ratios: [1, 5 / 4, 3 / 2, 2] },
           { label: 'IV',   duration: 820, ratios: [4 / 3, 5 / 3, 2, 8 / 3] },
@@ -805,6 +805,7 @@
         id: 'sweetAdelinesRes',
         name: 'Sweet Adelines Resolution',
         subtitle: 'I → VI7 → II7 → V7 → Pure Tonic Major (4:5:6:8)',
+        allowedMissing: [0, 1, 2, 3],
         steps: [
           { label: 'I',   duration: 680, ratios: [1, 5 / 4, 3 / 2, 2] },
           { label: 'VI7', duration: 720, ratios: [5 / 6, 25 / 24, 5 / 4, 35 / 24] },
@@ -817,6 +818,7 @@
         id: 'minorTurn',
         name: 'Heartfelt Minor Turn',
         subtitle: 'I → V7/vi → Pure Relative Minor vi (10:12:15:20)',
+        allowedMissing: [0, 1, 2, 3],
         steps: [
           { label: 'I',     duration: 800, ratios: [1, 5 / 4, 3 / 2, 2] },
           { label: 'V7/vi', duration: 960, ratios: [5 / 4, 25 / 16, 15 / 8, 35 / 16] },
@@ -827,29 +829,91 @@
         id: 'dominantSwell',
         name: 'Dominant Swell',
         subtitle: 'I → ii → Ringing Dominant Barbershop 7th V7 (4:5:6:7)',
+        // Tenor holds the added 7th so Kathy fills in a core triad tone; voiced cleanly in SSAA range
+        allowedMissing: [0, 1, 2],
         steps: [
           { label: 'I',    duration: 780, ratios: [1, 5 / 4, 3 / 2, 2] },
           { label: 'ii',   duration: 860, ratios: [9 / 8, 27 / 20, 27 / 16, 9 / 4] },
-          { label: 'V7 ★', isTarget: true, ratios: [3 / 4, 15 / 16, 9 / 8, 21 / 16] }
+          { label: 'V7 ★', isTarget: true, ratios: [3 / 2, 15 / 8, 9 / 4, 21 / 8] }
         ]
       }
     ];
 
     /* =========================================================================
-       2. REALISTIC SSAA VOCAL "AHH" SYNTHESIZER & PITCH PIPE (PURE WEB AUDIO)
+       2. HELPERS — MATH, SCORING, HAPTICS, SHUFFLE
+       ========================================================================= */
+    const SLIDER_MIN = -250;
+    const SLIDER_MAX = 250;
+
+    function centsToMultiplier(cents) {
+      return Math.pow(2, cents / 1200);
+    }
+
+    function freqRatioToCents(f1, f2) {
+      return 1200 * Math.log2(f1 / f2);
+    }
+
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function scoreFromCents(absCents) {
+      if (absCents <= 3) return 100;
+      if (absCents <= 6) return Math.round(100 - (absCents - 3) * 1.5);
+      if (absCents <= 15) return Math.round(95 - (absCents - 6) * 1.2);
+      if (absCents <= 40) return Math.round(84 - (absCents - 15) * 1.1);
+      if (absCents <= 100) return Math.round(56 - (absCents - 40) * 0.65);
+      return Math.max(5, Math.round(17 - (absCents - 100) * 0.1));
+    }
+
+    function praiseFromScore(score, absCents) {
+      if (absCents <= 3) return 'PITCH PERFECT! ✨';
+      if (absCents <= 6) return 'LOCKED & RINGING!';
+      if (score >= 90) return 'Sweet Adelines Gold!';
+      if (score >= 78) return 'Warm & Close!';
+      if (score >= 58) return 'Almost Locked!';
+      return 'Good Ear Warm-Up!';
+    }
+
+    function formatCentsDetail(centsSigned) {
+      const rounded = Math.round(centsSigned);
+      if (Math.abs(rounded) <= 1) return '0¢ — Dead Center in Pure Just Intonation!';
+      const dir = rounded > 0 ? 'sharp ♯' : 'flat ♭';
+      const sign = rounded > 0 ? '+' : '';
+      return `${sign}${rounded}¢ (${Math.abs(rounded)} cents ${dir})`;
+    }
+
+    function triggerHaptic(pattern) {
+      try {
+        if (navigator.vibrate) navigator.vibrate(pattern);
+      } catch (_) {}
+    }
+
+    /* =========================================================================
+       3. WEB AUDIO API — SSAA VOCAL "AHH" CHOIR & PITCH PIPE ENGINE
        ========================================================================= */
     class VocalChoirEngine {
       constructor() {
         this.ctx = null;
         this.masterGain = null;
-        this.phoneSpeakerEQ = null;
-        this.dryBus = null;
-        this.wetBus = null;
-        this.reverbNode = null;
-        this.breathBuffer = null;
-        this.isMuted = false;
+        this.dryGain = null;
+        this.wetGain = null;
+        this.convolver = null;
+        this.analyser = null;
+        this.bassWarmthEQ = null;
+        this.noiseBuffer = null;
+        this.voices = new Map();
         this.volume = 0.82;
-        this.activeVoices = new Map();
+        this.muted = false;
       }
 
       init() {
@@ -858,39 +922,50 @@
           this.ctx = new AudioCtx();
 
           this.masterGain = this.ctx.createGain();
-          this.masterGain.gain.value = this.isMuted ? 0 : this.volume;
+          this.masterGain.gain.value = this.muted ? 0 : this.volume;
 
-          // Phone-speaker optimization: gentle mid-bass warmth around 230 Hz so Bass stays audible
-          this.phoneSpeakerEQ = this.ctx.createBiquadFilter();
-          this.phoneSpeakerEQ.type = 'peaking';
-          this.phoneSpeakerEQ.frequency.value = 230;
-          this.phoneSpeakerEQ.Q.value = 1.1;
-          this.phoneSpeakerEQ.gain.value = 4.2;
+          // Gentle mid-bass boost for phone speakers so the Bass part stays warm
+          this.bassWarmthEQ = this.ctx.createBiquadFilter();
+          this.bassWarmthEQ.type = 'lowshelf';
+          this.bassWarmthEQ.frequency.value = 340;
+          this.bassWarmthEQ.gain.value = 4.2;
 
-          this.phoneSpeakerEQ.connect(this.masterGain);
-          this.masterGain.connect(this.ctx.destination);
+          // Soft limiter/compressor to prevent clipping on loud 4-part rings
+          const compressor = this.ctx.createDynamicsCompressor();
+          compressor.threshold.value = -14;
+          compressor.knee.value = 18;
+          compressor.ratio.value = 4;
+          compressor.attack.value = 0.008;
+          compressor.release.value = 0.18;
 
-          this.dryBus = this.ctx.createGain();
-          this.dryBus.gain.value = 0.72;
-          this.dryBus.connect(this.phoneSpeakerEQ);
+          this.analyser = this.ctx.createAnalyser();
+          this.analyser.fftSize = 1024;
+          this.analyser.smoothingTimeConstant = 0.84;
 
-          this.wetBus = this.ctx.createGain();
-          this.wetBus.gain.value = 0.42;
-          this.reverbNode = this.createConcertHallReverb(2.3, 2.5);
-          this.wetBus.connect(this.reverbNode);
-          this.reverbNode.connect(this.phoneSpeakerEQ);
+          this.dryGain = this.ctx.createGain();
+          this.dryGain.gain.value = 0.78;
 
-          // Pre-generate 2 seconds of soft white noise for subtle vocal breathiness
-          const len = this.ctx.sampleRate * 2;
-          this.breathBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-          const data = this.breathBuffer.getChannelData(0);
-          for (let i = 0; i < len; i++) {
-            data[i] = Math.random() * 2 - 1;
-          }
+          this.wetGain = this.ctx.createGain();
+          this.wetGain.gain.value = 0.34;
+
+          this.convolver = this.ctx.createConvolver();
+          this.convolver.buffer = this.createConcertHallReverb(2.1, 2.4);
+
+          this.dryGain.connect(this.bassWarmthEQ);
+          this.wetGain.connect(this.convolver);
+          this.convolver.connect(this.bassWarmthEQ);
+
+          this.bassWarmthEQ.connect(compressor);
+          compressor.connect(this.masterGain);
+          this.masterGain.connect(this.analyser);
+          this.analyser.connect(this.ctx.destination);
+
+          this.noiseBuffer = this.createBreathNoiseBuffer();
         }
         if (this.ctx.state === 'suspended') {
-          this.ctx.resume();
+          return this.ctx.resume();
         }
+        return Promise.resolve();
       }
 
       createConcertHallReverb(durationSec, decay) {
@@ -898,2022 +973,1730 @@
         const length = Math.floor(sampleRate * durationSec);
         const impulse = this.ctx.createBuffer(2, length, sampleRate);
         for (let ch = 0; ch < 2; ch++) {
-          const channelData = impulse.getChannelData(ch);
+          const data = impulse.getChannelData(ch);
           for (let i = 0; i < length; i++) {
-            const env = Math.pow(1 - i / length, decay);
-            channelData[i] = (Math.random() * 2 - 1) * env * 0.55;
+            const t = i / length;
+            // Warm exponential decay with slight low-pass smoothing
+            const env = Math.pow(1 - t, decay);
+            data[i] = (Math.random() * 2 - 1) * env * 0.6;
           }
         }
-        const convolver = this.ctx.createConvolver();
-        convolver.buffer = impulse;
-        return convolver;
+        return impulse;
+      }
+
+      createBreathNoiseBuffer() {
+        const length = this.ctx.sampleRate * 2;
+        const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < length; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        return buffer;
       }
 
       setVolume(val) {
-        this.volume = val;
-        if (this.masterGain && !this.isMuted) {
-          this.masterGain.gain.setTargetAtTime(val, this.ctx.currentTime, 0.03);
+        this.volume = clamp(val, 0, 1);
+        if (this.masterGain && !this.muted) {
+          this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.03);
         }
       }
 
-      setMuted(muted) {
-        this.isMuted = muted;
+      setMuted(isMuted) {
+        this.muted = isMuted;
         if (this.masterGain) {
-          this.masterGain.gain.setTargetAtTime(muted ? 0 : this.volume, this.ctx.currentTime, 0.03);
+          this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.03);
         }
       }
 
-      /**
-       * Synthesizes a realistic chromatic barbershop pitch pipe (warm reed + subtle air puff)
-       */
-      playPitchPipe(freq, duration = 1.45) {
+      playPitchPipe(freq, durationMs = 1550) {
         this.init();
         const now = this.ctx.currentTime;
+        const dur = durationMs / 1000;
 
-        const out = this.ctx.createGain();
-        out.gain.setValueAtTime(0.0001, now);
-        out.gain.linearRampToValueAtTime(0.32, now + 0.07);
-        out.gain.setValueAtTime(0.30, now + duration - 0.22);
-        out.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        // Warm pitch-pipe reed blend (triangle + soft saw + gentle breath puff)
+        const oscMain = this.ctx.createOscillator();
+        const oscReed = this.ctx.createOscillator();
+        oscMain.type = 'triangle';
+        oscReed.type = 'sawtooth';
+        oscMain.frequency.setValueAtTime(freq, now);
+        oscReed.frequency.setValueAtTime(freq, now);
 
-        // Warm reed tone: fundamental + 2nd + 3rd harmonic
+        const reedFilter = this.ctx.createBiquadFilter();
+        reedFilter.type = 'bandpass';
+        reedFilter.frequency.setValueAtTime(freq * 2.1, now);
+        reedFilter.Q.setValueAtTime(2.6, now);
+
+        const reedGain = this.ctx.createGain();
+        reedGain.gain.value = 0.22;
+
+        const mainGain = this.ctx.createGain();
+        mainGain.gain.value = 0.52;
+
+        // Subtle air puff at start
+        const breath = this.ctx.createBufferSource();
+        breath.buffer = this.noiseBuffer;
+        breath.loop = true;
+        const breathFilter = this.ctx.createBiquadFilter();
+        breathFilter.type = 'bandpass';
+        breathFilter.frequency.setValueAtTime(1600, now);
+        breathFilter.Q.setValueAtTime(1.8, now);
+        const breathGain = this.ctx.createGain();
+        breathGain.gain.setValueAtTime(0.0001, now);
+        breathGain.gain.linearRampToValueAtTime(0.055, now + 0.04);
+        breathGain.gain.exponentialRampToValueAtTime(0.008, now + 0.35);
+
+        const env = this.ctx.createGain();
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(0.45, now + 0.055);
+        env.gain.setValueAtTime(0.42, now + Math.max(0.1, dur - 0.22));
+        env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        oscMain.connect(mainGain);
+        oscReed.connect(reedFilter);
+        reedFilter.connect(reedGain);
+        breath.connect(breathFilter);
+        breathFilter.connect(breathGain);
+
+        mainGain.connect(env);
+        reedGain.connect(env);
+        breathGain.connect(env);
+
+        env.connect(this.dryGain);
+        env.connect(this.wetGain);
+
+        oscMain.start(now);
+        oscReed.start(now);
+        breath.start(now);
+
+        oscMain.stop(now + dur + 0.05);
+        oscReed.stop(now + dur + 0.05);
+        breath.stop(now + dur + 0.05);
+      }
+
+      startVoice(id, freq, { pan = 0, gain = 0.23, isUser = false } = {}) {
+        this.init();
+        if (this.voices.has(id)) {
+          this.stopVoice(id, 0.05);
+        }
+
+        const now = this.ctx.currentTime;
+
+        // 1. Glottal Sawtooth + Fundamental Sine Body
         const saw = this.ctx.createOscillator();
         saw.type = 'sawtooth';
         saw.frequency.setValueAtTime(freq, now);
 
-        const tri = this.ctx.createOscillator();
-        tri.type = 'triangle';
-        tri.frequency.setValueAtTime(freq, now);
+        const body = this.ctx.createOscillator();
+        body.type = 'sine';
+        body.frequency.setValueAtTime(freq, now);
 
-        const reedFilter = this.ctx.createBiquadFilter();
-        reedFilter.type = 'bandpass';
-        reedFilter.frequency.value = freq * 2.2;
-        reedFilter.Q.value = 1.6;
+        const bodyGain = this.ctx.createGain();
+        bodyGain.gain.value = 0.38;
 
-        const lowpass = this.ctx.createBiquadFilter();
-        lowpass.type = 'lowpass';
-        lowpass.frequency.value = Math.min(2600, freq * 5);
+        // Subtle delayed human vibrato for accompaniment voices only
+        // (Kathy's voice stays straight so acoustic beating is unmistakable)
+        let vibOsc = null;
+        if (!isUser) {
+          vibOsc = this.ctx.createOscillator();
+          vibOsc.type = 'sine';
+          vibOsc.frequency.value = 5.1 + Math.random() * 0.55;
+          const vibDepth = this.ctx.createGain();
+          vibDepth.gain.setValueAtTime(0.0001, now);
+          vibDepth.gain.linearRampToValueAtTime(0.0001, now + 0.35);
+          vibDepth.gain.linearRampToValueAtTime(freq * 0.0032, now + 0.95);
+          vibOsc.connect(vibDepth);
+          vibDepth.connect(saw.frequency);
+          vibDepth.connect(body.frequency);
+          vibOsc.start(now);
+        }
 
-        const sawGain = this.ctx.createGain();
-        sawGain.gain.value = 0.28;
-        const triGain = this.ctx.createGain();
-        triGain.gain.value = 0.65;
+        // 2. 3-Band Female SSAA "Ahh" Formant Filter Bank (F1 ~780Hz, F2 ~1220Hz, F3 ~2750Hz)
+        const formants = [
+          { f: 780,  q: 5.5, g: 0.92 },
+          { f: 1220, q: 7.2, g: 0.65 },
+          { f: 2750, q: 9.0, g: 0.22 }
+        ];
 
-        saw.connect(reedFilter);
-        reedFilter.connect(sawGain);
-        sawGain.connect(lowpass);
+        const formantSum = this.ctx.createGain();
+        formantSum.gain.value = 0.72;
 
-        tri.connect(triGain);
-        triGain.connect(lowpass);
+        formants.forEach((fm) => {
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(fm.f, now);
+          bp.Q.setValueAtTime(fm.q, now);
+          const fg = this.ctx.createGain();
+          fg.gain.value = fm.g;
+          saw.connect(bp);
+          bp.connect(fg);
+          fg.connect(formantSum);
+        });
 
-        // Subtle air puff at attack
+        // 3. Subtle Airy Breath Layer
         const breath = this.ctx.createBufferSource();
-        breath.buffer = this.breathBuffer;
+        breath.buffer = this.noiseBuffer;
+        breath.loop = true;
         const breathFilter = this.ctx.createBiquadFilter();
         breathFilter.type = 'bandpass';
-        breathFilter.frequency.value = 1800;
-        breathFilter.Q.value = 1.2;
+        breathFilter.frequency.value = 1850;
+        breathFilter.Q.value = 1.6;
         const breathGain = this.ctx.createGain();
-        breathGain.gain.setValueAtTime(0.0001, now);
-        breathGain.gain.linearRampToValueAtTime(0.07, now + 0.04);
-        breathGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
-
+        breathGain.gain.value = 0.015;
         breath.connect(breathFilter);
         breathFilter.connect(breathGain);
-        breathGain.connect(out);
 
-        lowpass.connect(out);
-        out.connect(this.dryBus);
-        out.connect(this.wetBus);
+        // 4. Voice Envelope + Stereo Panning
+        const env = this.ctx.createGain();
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(gain, now + 0.14);
+
+        const panner = this.ctx.createStereoPanner
+          ? this.ctx.createStereoPanner()
+          : null;
+
+        formantSum.connect(env);
+        body.connect(bodyGain);
+        bodyGain.connect(env);
+        breathGain.connect(env);
+
+        if (panner) {
+          panner.pan.setValueAtTime(pan, now);
+          env.connect(panner);
+          panner.connect(this.dryGain);
+          panner.connect(this.wetGain);
+        } else {
+          env.connect(this.dryGain);
+          env.connect(this.wetGain);
+        }
 
         saw.start(now);
-        tri.start(now);
+        body.start(now);
         breath.start(now);
 
-        saw.stop(now + duration + 0.06);
-        tri.stop(now + duration + 0.06);
-        breath.stop(now + 0.35);
+        this.voices.set(id, { saw, body, breath, vibOsc, env });
       }
 
-      /**
-       * Ethereal high-harmonic "Angel Voice" overtone shimmer
-       * Triggered when Kathy locks a chord within ±5 cents!
-       */
-      playAngelOvertone(rootFreq, duration = 3.2) {
+      updateVoiceFreq(id, freq, rampTime = 0.03) {
+        const v = this.voices.get(id);
+        if (!v || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        if (rampTime <= 0.05) {
+          v.saw.frequency.setTargetAtTime(freq, now, rampTime);
+          v.body.frequency.setTargetAtTime(freq, now, rampTime);
+        } else {
+          v.saw.frequency.cancelScheduledValues(now);
+          v.body.frequency.cancelScheduledValues(now);
+          v.saw.frequency.setValueAtTime(v.saw.frequency.value, now);
+          v.body.frequency.setValueAtTime(v.body.frequency.value, now);
+          v.saw.frequency.exponentialRampToValueAtTime(freq, now + rampTime);
+          v.body.frequency.exponentialRampToValueAtTime(freq, now + rampTime);
+        }
+      }
+
+      stopVoice(id, fadeOut = 0.16) {
+        const v = this.voices.get(id);
+        if (!v || !this.ctx) return;
+        this.voices.delete(id);
+        const now = this.ctx.currentTime;
+        try {
+          v.env.gain.cancelScheduledValues(now);
+          v.env.gain.setValueAtTime(Math.max(0.0001, v.env.gain.value), now);
+          v.env.gain.exponentialRampToValueAtTime(0.0001, now + fadeOut);
+          const stopAt = now + fadeOut + 0.05;
+          v.saw.stop(stopAt);
+          v.body.stop(stopAt);
+          v.breath.stop(stopAt);
+          if (v.vibOsc) v.vibOsc.stop(stopAt);
+        } catch (_) {}
+      }
+
+      stopAllVoices(fadeOut = 0.14) {
+        Array.from(this.voices.keys()).forEach((id) => this.stopVoice(id, fadeOut));
+      }
+
+      // Celebratory "Angel Voice" high harmonic shimmer when Kathy locks within ±5¢
+      playAngelOvertone(baseFreq, durationMs = 2500) {
         this.init();
         const now = this.ctx.currentTime;
-        // Pure 4th & 6th harmonic shimmer (2 octaves up & 2 octaves + 5th)
-        [rootFreq * 4, rootFreq * 6].forEach((f, idx) => {
+        const dur = durationMs / 1000;
+        const overtoneFreqs = [baseFreq * 4, baseFreq * 5, baseFreq * 6];
+
+        overtoneFreqs.forEach((f, idx) => {
           const osc = this.ctx.createOscillator();
           osc.type = 'sine';
           osc.frequency.setValueAtTime(f, now);
 
           const g = this.ctx.createGain();
-          const peak = idx === 0 ? 0.045 : 0.025;
+          const peak = idx === 0 ? 0.055 : 0.032;
           g.gain.setValueAtTime(0.0001, now);
-          g.gain.linearRampToValueAtTime(peak, now + 0.55);
-          g.gain.setValueAtTime(peak, now + duration - 0.9);
-          g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          g.gain.linearRampToValueAtTime(peak, now + 0.45);
+          g.gain.setValueAtTime(peak * 0.85, now + dur - 0.7);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
           osc.connect(g);
-          g.connect(this.wetBus);
+          g.connect(this.wetGain);
+          g.connect(this.dryGain);
+
           osc.start(now);
-          osc.stop(now + duration + 0.08);
+          osc.stop(now + dur + 0.05);
         });
       }
 
-      /**
-       * Starts a sustained SSAA vocal "Ahh" voice with 3-band female formant filters
-       * @param {string} id - Unique voice identifier
-       * @param {number} freq - Pitch in Hz
-       * @param {object} opts - { gain, pan, vibrato, attack }
-       */
-      startVoice(id, freq, opts = {}) {
+      playTestChord() {
         this.init();
-        if (this.activeVoices.has(id)) {
-          this.stopVoice(id, 0.08);
-        }
-
-        const now = this.ctx.currentTime;
-        const targetGain = opts.gain !== undefined ? opts.gain : 0.22;
-        const panVal = opts.pan !== undefined ? opts.pan : 0;
-        const useVibrato = opts.vibrato !== undefined ? opts.vibrato : false;
-        const attack = opts.attack !== undefined ? opts.attack : 0.14;
-
-        // 1. Glottal pulse (Sawtooth) + Fundamental body (Sine)
-        const glottalOsc = this.ctx.createOscillator();
-        glottalOsc.type = 'sawtooth';
-        glottalOsc.frequency.setValueAtTime(freq, now);
-
-        const bodyOsc = this.ctx.createOscillator();
-        bodyOsc.type = 'sine';
-        bodyOsc.frequency.setValueAtTime(freq, now);
-
-        // Optional delayed subtle human vibrato for accompaniment voices
-        let vibOsc = null;
-        let vibGain = null;
-        if (useVibrato) {
-          vibOsc = this.ctx.createOscillator();
-          vibOsc.type = 'sine';
-          vibOsc.frequency.value = 5.1 + Math.random() * 0.5;
-          vibGain = this.ctx.createGain();
-          vibGain.gain.setValueAtTime(0.0001, now);
-          vibGain.gain.setValueAtTime(0.0001, now + 0.45);
-          vibGain.gain.linearRampToValueAtTime(freq * 0.0032, now + 1.15);
-          vibOsc.connect(vibGain);
-          vibGain.connect(glottalOsc.frequency);
-          vibGain.connect(bodyOsc.frequency);
-          vibOsc.start(now);
-        }
-
-        // 2. Female "Ahh" 3-band Formant Filter Bank (F1 ~780Hz, F2 ~1220Hz, F3 ~2750Hz)
-        const formantSum = this.ctx.createGain();
-        formantSum.gain.value = 1.0;
-
-        const formants = [
-          { f: 780,  q: 5.5, g: 0.72 },
-          { f: 1220, q: 7.0, g: 0.48 },
-          { f: 2750, q: 9.5, g: 0.18 }
-        ];
-
-        const glottalSoft = this.ctx.createBiquadFilter();
-        glottalSoft.type = 'lowpass';
-        glottalSoft.frequency.value = 3400;
-        glottalOsc.connect(glottalSoft);
-
-        formants.forEach(({ f, q, g }) => {
-          const bp = this.ctx.createBiquadFilter();
-          bp.type = 'bandpass';
-          bp.frequency.value = f;
-          bp.Q.value = q;
-          const fg = this.ctx.createGain();
-          fg.gain.value = g;
-          glottalSoft.connect(bp);
-          bp.connect(fg);
-          fg.connect(formantSum);
+        this.stopAllVoices(0.08);
+        const base = 233.08; // B♭3
+        const ratios = [1, 5 / 4, 3 / 2, 7 / 4]; // Classic 4:5:6:7 Barbershop 7th
+        ratios.forEach((r, idx) => {
+          this.startVoice(`test_${idx}`, base * r, { pan: VOICE_PAN[idx], gain: 0.22 });
         });
-
-        // Blend warm fundamental body underneath formants
-        const bodyGain = this.ctx.createGain();
-        bodyGain.gain.value = 0.58;
-        bodyOsc.connect(bodyGain);
-        bodyGain.connect(formantSum);
-
-        // 3. Subtle vocal breath layer
-        const breathSrc = this.ctx.createBufferSource();
-        breathSrc.buffer = this.breathBuffer;
-        breathSrc.loop = true;
-        const breathFilter = this.ctx.createBiquadFilter();
-        breathFilter.type = 'bandpass';
-        breathFilter.frequency.value = 1450;
-        breathFilter.Q.value = 1.8;
-        const breathGain = this.ctx.createGain();
-        breathGain.gain.value = 0.018;
-        breathSrc.connect(breathFilter);
-        breathFilter.connect(breathGain);
-        breathGain.connect(formantSum);
-
-        // 4. Master envelope + Stereo Panner
-        const envGain = this.ctx.createGain();
-        envGain.gain.setValueAtTime(0.0001, now);
-        envGain.gain.linearRampToValueAtTime(targetGain, now + attack);
-
-        formantSum.connect(envGain);
-
-        let outputNode = envGain;
-        if (typeof this.ctx.createStereoPanner === 'function') {
-          const panner = this.ctx.createStereoPanner();
-          panner.pan.value = panVal;
-          envGain.connect(panner);
-          outputNode = panner;
-        }
-
-        outputNode.connect(this.dryBus);
-        outputNode.connect(this.wetBus);
-
-        glottalOsc.start(now);
-        bodyOsc.start(now);
-        breathSrc.start(now);
-
-        this.activeVoices.set(id, {
-          glottalOsc,
-          bodyOsc,
-          breathSrc,
-          vibOsc,
-          envGain
-        });
-      }
-
-      setVoiceFreq(id, freq) {
-        const v = this.activeVoices.get(id);
-        if (!v || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        v.glottalOsc.frequency.setTargetAtTime(freq, now, 0.015);
-        v.bodyOsc.frequency.setTargetAtTime(freq, now, 0.015);
-      }
-
-      glideVoiceFreq(id, targetFreq, glideSec = 0.75) {
-        const v = this.activeVoices.get(id);
-        if (!v || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        v.glottalOsc.frequency.cancelScheduledValues(now);
-        v.bodyOsc.frequency.cancelScheduledValues(now);
-        v.glottalOsc.frequency.setValueAtTime(v.glottalOsc.frequency.value, now);
-        v.bodyOsc.frequency.setValueAtTime(v.bodyOsc.frequency.value, now);
-        v.glottalOsc.frequency.exponentialRampToValueAtTime(targetFreq, now + glideSec);
-        v.bodyOsc.frequency.exponentialRampToValueAtTime(targetFreq, now + glideSec);
-      }
-
-      stopVoice(id, releaseSec = 0.18) {
-        const v = this.activeVoices.get(id);
-        if (!v || !this.ctx) return;
-        this.activeVoices.delete(id);
-        const now = this.ctx.currentTime;
-        try {
-          v.envGain.gain.cancelScheduledValues(now);
-          v.envGain.gain.setValueAtTime(Math.max(0.0001, v.envGain.gain.value), now);
-          v.envGain.gain.exponentialRampToValueAtTime(0.0001, now + releaseSec);
-          const stopAt = now + releaseSec + 0.05;
-          v.glottalOsc.stop(stopAt);
-          v.bodyOsc.stop(stopAt);
-          v.breathSrc.stop(stopAt);
-          if (v.vibOsc) v.vibOsc.stop(stopAt);
-        } catch (_) {}
-      }
-
-      stopAll(releaseSec = 0.22) {
-        Array.from(this.activeVoices.keys()).forEach((id) => this.stopVoice(id, releaseSec));
+        setTimeout(() => {
+          this.playAngelOvertone(base, 1400);
+        }, 350);
+        setTimeout(() => {
+          ratios.forEach((_, idx) => this.stopVoice(`test_${idx}`, 0.35));
+        }, 1850);
       }
     }
 
-    const audio = new VocalChoirEngine();
-
     /* =========================================================================
-       2B. REAL-TIME VOCAL PITCH DETECTOR (YIN ALGORITHM + HARDWARE AEC)
+       4. LIVE VOCAL PITCH DETECTOR (YIN ALGORITHM FOR SSAA VOICES)
        ========================================================================= */
     class VocalPitchDetector {
-      constructor() {
+      constructor(audioEngine) {
+        this.audioEngine = audioEngine;
         this.stream = null;
         this.source = null;
         this.analyser = null;
         this.buffer = null;
-        this.isReady = false;
-        this.isListening = false;
-        this.intervalId = null;
+        this.active = false;
+        this.rafId = null;
+        this.onPitch = null;
         this.recentFreqs = [];
-        this.onPitchCallback = null;
       }
 
-      async requestPermission() {
-        if (this.isReady && this.stream && this.stream.active) {
-          return { ok: true };
-        }
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          return { ok: false, reason: 'Microphone is not supported in this browser. Using Slider Mode!' };
-        }
+      async requestMic() {
+        await this.audioEngine.init();
+        if (this.stream) return true;
         try {
-          audio.init();
-          // Enable hardware Acoustic Echo Cancellation (AEC) so phone speaker bleed is subtracted
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('Microphone API unavailable');
+          }
           this.stream = await navigator.mediaDevices.getUserMedia({
             audio: {
               echoCancellation: true,
               noiseSuppression: true,
-              autoGainControl: true
+              autoGainControl: false
             }
           });
-          this.source = audio.ctx.createMediaStreamSource(this.stream);
-
-          // Bandpass filter tuned to SSAA vocal fundamentals (130 Hz – 1300 Hz)
-          const hp = audio.ctx.createBiquadFilter();
-          hp.type = 'highpass';
-          hp.frequency.value = 130;
-
-          const lp = audio.ctx.createBiquadFilter();
-          lp.type = 'lowpass';
-          lp.frequency.value = 1300;
-
-          this.analyser = audio.ctx.createAnalyser();
+          const ctx = this.audioEngine.ctx;
+          this.source = ctx.createMediaStreamSource(this.stream);
+          this.analyser = ctx.createAnalyser();
           this.analyser.fftSize = 2048;
           this.buffer = new Float32Array(this.analyser.fftSize);
-
-          this.source.connect(hp);
-          hp.connect(lp);
-          lp.connect(this.analyser);
-
-          this.isReady = true;
-          return { ok: true };
+          this.source.connect(this.analyser);
+          return true;
         } catch (err) {
-          return {
-            ok: false,
-            reason: 'Microphone access was blocked or unavailable — no worries, Slider Mode is ready!'
-          };
+          console.warn('Mic access error:', err);
+          return false;
         }
       }
 
-      start(onPitch) {
-        if (!this.isReady) return;
-        this.stop();
-        this.isListening = true;
+      startListening(onPitchCallback) {
+        if (!this.analyser) return;
+        this.onPitch = onPitchCallback;
+        this.active = true;
         this.recentFreqs = [];
-        this.onPitchCallback = onPitch;
-        this.intervalId = setInterval(() => this.sample(), 40);
+        const loop = () => {
+          if (!this.active) return;
+          this.analyser.getFloatTimeDomainData(this.buffer);
+          const result = this.detectYIN(this.buffer, this.audioEngine.ctx.sampleRate);
+          if (this.onPitch) this.onPitch(result);
+          this.rafId = requestAnimationFrame(loop);
+        };
+        this.rafId = requestAnimationFrame(loop);
       }
 
-      stop() {
-        this.isListening = false;
-        if (this.intervalId) {
-          clearInterval(this.intervalId);
-          this.intervalId = null;
+      stopListening() {
+        this.active = false;
+        if (this.rafId) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = null;
         }
         this.recentFreqs = [];
       }
 
-      /**
-       * YIN pitch detection (cumulative mean normalized difference)
-       * Highly resistant to octave errors on human singing voices.
-       */
       detectYIN(buf, sampleRate) {
+        // 1. RMS gate
         let rms = 0;
         for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
         rms = Math.sqrt(rms / buf.length);
-        if (rms < 0.012) return { freq: null, rms };
+        if (rms < 0.016) return { freq: null, rms };
 
-        const W = 768;
-        const minTau = Math.max(20, Math.floor(sampleRate / 1000)); // up to ~1000 Hz (C6)
-        const maxTau = Math.min(buf.length - W - 2, Math.floor(sampleRate / 135)); // down to ~135 Hz (C#3)
+        // 2. YIN difference function bounded to SSAA vocal range (~130 Hz to 1050 Hz)
+        const minLag = Math.floor(sampleRate / 1050);
+        const maxLag = Math.min(Math.floor(buf.length / 2), Math.floor(sampleRate / 130));
+        const yin = new Float32Array(maxLag + 1);
 
-        const diff = new Float32Array(maxTau + 1);
-        for (let tau = 1; tau <= maxTau; tau++) {
+        for (let tau = minLag; tau <= maxLag; tau++) {
           let sum = 0;
-          for (let j = 0; j < W; j++) {
-            const delta = buf[j] - buf[j + tau];
-            sum += delta * delta;
+          for (let i = 0; i < maxLag; i++) {
+            const diff = buf[i] - buf[i + tau];
+            sum += diff * diff;
           }
-          diff[tau] = sum;
+          yin[tau] = sum;
         }
 
-        const cmnd = new Float32Array(maxTau + 1);
-        cmnd[0] = 1;
+        // 3. Cumulative mean normalized difference
         let runningSum = 0;
-        for (let tau = 1; tau <= maxTau; tau++) {
-          runningSum += diff[tau];
-          cmnd[tau] = runningSum > 0 ? (diff[tau] * tau) / runningSum : 1;
+        yin[0] = 1;
+        for (let tau = 1; tau <= maxLag; tau++) {
+          runningSum += yin[tau];
+          yin[tau] = runningSum > 0 ? (yin[tau] * tau) / runningSum : 1;
         }
 
-        let bestTau = -1;
+        // 4. Absolute threshold search
         const threshold = 0.16;
-        for (let tau = minTau; tau < maxTau; tau++) {
-          if (cmnd[tau] < threshold) {
-            while (tau + 1 < maxTau && cmnd[tau + 1] < cmnd[tau]) {
+        let tauEstimate = -1;
+        for (let tau = minLag; tau <= maxLag; tau++) {
+          if (yin[tau] < threshold) {
+            while (tau + 1 <= maxLag && yin[tau + 1] < yin[tau]) {
               tau++;
             }
-            bestTau = tau;
+            tauEstimate = tau;
             break;
           }
         }
+        if (tauEstimate === -1) return { freq: null, rms };
 
-        if (bestTau === -1) return { freq: null, rms };
-
-        // Parabolic interpolation for sub-cent accuracy
-        let betterTau = bestTau;
-        if (bestTau > 1 && bestTau < maxTau) {
-          const s0 = cmnd[bestTau - 1];
-          const s1 = cmnd[bestTau];
-          const s2 = cmnd[bestTau + 1];
-          const denom = 2 * (2 * s1 - s2 - s0);
+        // 5. Parabolic interpolation for sub-sample precision
+        let betterTau = tauEstimate;
+        if (tauEstimate > minLag && tauEstimate < maxLag) {
+          const s0 = yin[tauEstimate - 1];
+          const s1 = yin[tauEstimate];
+          const s2 = yin[tauEstimate + 1];
+          const denom = 2 * s1 - s2 - s0;
           if (Math.abs(denom) > 1e-6) {
-            betterTau = bestTau + (s2 - s0) / denom;
+            betterTau = tauEstimate + (s2 - s0) / (2 * denom);
           }
         }
 
-        const freq = sampleRate / betterTau;
-        if (freq < 135 || freq > 1020) return { freq: null, rms };
-        return { freq, rms, clarity: 1 - cmnd[bestTau] };
+        const rawFreq = sampleRate / betterTau;
+        // Median smoothing over last 5 readings to prevent flicker
+        this.recentFreqs.push(rawFreq);
+        if (this.recentFreqs.length > 5) this.recentFreqs.shift();
+        const sorted = [...this.recentFreqs].sort((a, b) => a - b);
+        const medianFreq = sorted[Math.floor(sorted.length / 2)];
+        return { freq: medianFreq, rms };
       }
-
-      sample() {
-        if (!this.isListening || !this.analyser) return;
-        this.analyser.getFloatTimeDomainData(this.buffer);
-        const res = this.detectYIN(this.buffer, audio.ctx.sampleRate);
-
-        if (res.freq) {
-          this.recentFreqs.push(res.freq);
-          if (this.recentFreqs.length > 7) this.recentFreqs.shift();
-          // Median filter rejects single-frame glitches
-          const sorted = this.recentFreqs.slice().sort((a, b) => a - b);
-          const medianFreq = sorted[Math.floor(sorted.length / 2)];
-          if (this.onPitchCallback) {
-            this.onPitchCallback({ freq: medianFreq, rms: res.rms });
-          }
-        } else {
-          if (this.recentFreqs.length > 0) this.recentFreqs.shift();
-          if (this.onPitchCallback) {
-            this.onPitchCallback({ freq: null, rms: res.rms });
-          }
-        }
-      }
-    }
-
-    const pitchDetector = new VocalPitchDetector();
-
-    // Robust mobile Web Audio API unlock on the very first touch/pointer interaction
-    function unlockMobileAudio() {
-      audio.init();
-      window.removeEventListener('touchstart', unlockMobileAudio);
-      window.removeEventListener('pointerdown', unlockMobileAudio);
-    }
-    window.addEventListener('touchstart', unlockMobileAudio, { passive: true });
-    window.addEventListener('pointerdown', unlockMobileAudio, { passive: true });
-
-    // Safe Haptic Feedback Helper
-    function triggerHaptic(pattern) {
-      try {
-        if (navigator && typeof navigator.vibrate === 'function') {
-          navigator.vibrate(pattern);
-        }
-      } catch (_) {}
     }
 
     /* =========================================================================
-       3. STARLIGHT PARTICLES, SNOWFALL & CELEBRATION BURSTS + VISUALIZER
+       5. APPLICATION STATE & DOM REFERENCES
        ========================================================================= */
-    const starCanvas = document.getElementById('starfieldCanvas');
-    const starCtx = starCanvas.getContext('2d');
-    let stars = [];
-    let snowflakes = [];
-    let burstParticles = [];
-    const CELEBRATION_GLYPHS = ['♪', '♫', '✦', '✨', '★'];
+    const audio = new VocalChoirEngine();
+    const micDetector = new VocalPitchDetector(audio);
 
-    function resizeStarfield() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      starCanvas.width = Math.floor(window.innerWidth * dpr);
-      starCanvas.height = Math.floor(window.innerHeight * dpr);
-      starCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      stars = Array.from({ length: 42 }, () => ({
-        x: Math.random() * window.innerWidth,
-        y: Math.random() * window.innerHeight,
-        r: Math.random() * 1.6 + 0.5,
-        speed: Math.random() * 0.16 + 0.05,
-        phase: Math.random() * Math.PI * 2
-      }));
-      snowflakes = Array.from({ length: 24 }, () => ({
-        x: Math.random() * window.innerWidth,
-        y: Math.random() * window.innerHeight,
-        r: Math.random() * 2.1 + 0.9,
-        speedY: Math.random() * 0.38 + 0.16,
-        swayAmp: Math.random() * 0.5 + 0.2,
-        phase: Math.random() * Math.PI * 2
-      }));
-    }
-
-    function spawnCelebrationBurst(count = 36) {
-      const cx = window.innerWidth * 0.5;
-      const cy = window.innerHeight * 0.38;
-      for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
-        const speed = 2.2 + Math.random() * 5.2;
-        const isGlyph = Math.random() < 0.45;
-        burstParticles.push({
-          x: cx + (Math.random() - 0.5) * 40,
-          y: cy + (Math.random() - 0.5) * 24,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 2.0,
-          gravity: 0.075,
-          life: 1.0,
-          decay: 0.011 + Math.random() * 0.01,
-          size: isGlyph ? (13 + Math.random() * 9) : (2.2 + Math.random() * 2.8),
-          glyph: isGlyph ? CELEBRATION_GLYPHS[Math.floor(Math.random() * CELEBRATION_GLYPHS.length)] : null,
-          color: Math.random() < 0.72 ? '#f8d98e' : '#6ee7b7',
-          rotation: (Math.random() - 0.5) * 0.6,
-          vRot: (Math.random() - 0.5) * 0.06
-        });
-      }
-    }
-
-    function drawStarfield(t) {
-      starCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-
-      // Rising golden stage dust
-      for (const s of stars) {
-        s.y -= s.speed;
-        if (s.y < -4) {
-          s.y = window.innerHeight + 4;
-          s.x = Math.random() * window.innerWidth;
-        }
-        const alpha = 0.2 + 0.45 * (0.5 + 0.5 * Math.sin(t * 0.0014 + s.phase));
-        starCtx.fillStyle = `rgba(248, 217, 142, ${alpha.toFixed(3)})`;
-        starCtx.beginPath();
-        starCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        starCtx.fill();
-      }
-
-      // Gentle falling Christmas snowfall
-      for (const f of snowflakes) {
-        f.y += f.speedY;
-        f.x += Math.sin(t * 0.0009 + f.phase) * f.swayAmp;
-        if (f.y > window.innerHeight + 6) {
-          f.y = -6;
-          f.x = Math.random() * window.innerWidth;
-        }
-        starCtx.fillStyle = 'rgba(251, 246, 235, 0.24)';
-        starCtx.beginPath();
-        starCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        starCtx.fill();
-      }
-
-      // Golden celebration notes & sparkles
-      if (burstParticles.length > 0) {
-        for (let i = burstParticles.length - 1; i >= 0; i--) {
-          const p = burstParticles[i];
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vy += p.gravity;
-          p.vx *= 0.985;
-          p.rotation += p.vRot;
-          p.life -= p.decay;
-
-          if (p.life <= 0) {
-            burstParticles.splice(i, 1);
-            continue;
-          }
-
-          starCtx.save();
-          starCtx.globalAlpha = Math.max(0, p.life);
-          starCtx.translate(p.x, p.y);
-          starCtx.rotate(p.rotation);
-          starCtx.fillStyle = p.color;
-          if (p.glyph) {
-            starCtx.font = `600 ${Math.round(p.size)}px 'Playfair Display', Georgia, serif`;
-            starCtx.textAlign = 'center';
-            starCtx.textBaseline = 'middle';
-            starCtx.fillText(p.glyph, 0, 0);
-          } else {
-            starCtx.beginPath();
-            starCtx.arc(0, 0, p.size, 0, Math.PI * 2);
-            starCtx.fill();
-          }
-          starCtx.restore();
-        }
-      }
-    }
-
-    const visCanvas = document.getElementById('visualizerCanvas');
-    const visCtx = visCanvas.getContext('2d');
-    let visBloom = 0;
-    let visBloomTarget = 0.2;
-
-    function resizeVisualizer() {
-      const rect = visCanvas.parentElement.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      visCanvas.width = Math.floor(rect.width * dpr);
-      visCanvas.height = Math.floor(rect.height * dpr);
-      visCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    function drawVisualizer(t) {
-      const rect = visCanvas.parentElement.getBoundingClientRect();
-      const w = rect.width;
-      const h = rect.height;
-      if (!w || !h) return;
-
-      visBloom += (visBloomTarget - visBloom) * 0.06;
-      visCtx.clearRect(0, 0, w, h);
-
-      const midY = h / 2;
-      const activeCount = audio.activeVoices.size;
-      const energy = activeCount > 0 ? Math.min(1, 0.35 + activeCount * 0.18) : 0.12;
-
-      // Golden concentric ring bloom when chord locks
-      if (visBloom > 0.28) {
-        const cx = w / 2;
-        for (let i = 0; i < 3; i++) {
-          const prog = ((t * 0.00055 + i * 0.33) % 1);
-          const radius = 14 + prog * (Math.min(w, h) * 0.95);
-          const alpha = (1 - prog) * (visBloom - 0.25) * 0.72;
-          visCtx.strokeStyle = `rgba(248, 217, 142, ${Math.max(0, alpha).toFixed(3)})`;
-          visCtx.lineWidth = 2;
-          visCtx.beginPath();
-          visCtx.arc(cx, midY, radius, 0, Math.PI * 2);
-          visCtx.stroke();
-        }
-      }
-
-      // Layered harmonic ribbons
-      const waves = [
-        { amp: 14 * energy, freq: 0.018, speed: 0.0032, color: 'rgba(248, 217, 142, 0.82)', width: 2.2 },
-        { amp: 10 * energy, freq: 0.026, speed: -0.0024, color: 'rgba(94, 234, 212, 0.45)', width: 1.6 },
-        { amp: 7 * energy,  freq: 0.036, speed: 0.0041, color: 'rgba(251, 191, 36, 0.35)', width: 1.2 }
-      ];
-
-      for (const wv of waves) {
-        visCtx.beginPath();
-        visCtx.strokeStyle = wv.color;
-        visCtx.lineWidth = wv.width;
-        for (let x = 0; x <= w; x += 4) {
-          const edgeFade = Math.sin((x / w) * Math.PI);
-          const y = midY + Math.sin(x * wv.freq + t * wv.speed) * wv.amp * edgeFade * (1 + visBloom * 0.45);
-          if (x === 0) visCtx.moveTo(x, y);
-          else visCtx.lineTo(x, y);
-        }
-        visCtx.stroke();
-      }
-    }
-
-    function animateLoop(t) {
-      drawStarfield(t);
-      drawVisualizer(t);
-      requestAnimationFrame(animateLoop);
-    }
-
-    /* =========================================================================
-       4. GAME STATE & UTILITY HELPERS
-       ========================================================================= */
     const state = {
+      screen: 'title', // 'title' | 'game' | 'finale'
+      inputMode: 'slider', // 'slider' | 'mic'
+      earMode: true, // true = hide live cents while tuning
       totalRounds: 5,
-      roundIndex: 0,
-      step: 1, // 1 = Pitch Pipe, 2 = Tag & Tune, 3 = Locked/Linger
-      earMode: true, // Director's Ear Mode (default: hides live cents while sliding)
-      singMode: false, // Microphone Sing Mode vs Slider Mode
-
-      // Live microphone tracking state
-      micLastFreq: null,
-      micSteadyFrames: 0,
-      micSteadyTargetFrames: 26, // ~1.05s of steady singing auto-locks
-      micAnchorFreq: null,
-
-      voiceDeck: [],
+      roundIdx: 0,
+      step: 1, // 1 = pitch pipe, 2 = tag & chord, 3 = resolved
       keyDeck: [],
       tagDeck: [],
+      voiceDeck: [],
       lastVoiceIdx: -1,
 
       currentKey: null,
       currentTag: null,
-      roundBaseFreq: 220,
+      roundBaseFreq: 233.08,
       missingVoiceIdx: 1,
-      targetFreqs: [],
+      targetFreqStep1: 466.16,
+      targetFreqStep2: 349.23,
 
-      step1OffsetCents: 0,
-      step1SliderVal: 0,
+      sliderCentsStep1: 0,
+      sliderCentsStep2: 0,
+      step1AuditionOn: false,
+      step2AuditionOn: true,
+      step2HoldVoicesOn: true,
       step1Locked: false,
-      step1Auditioning: false,
-      step1Score: 0,
-      step1CentsError: 0,
-
-      step2OffsetCents: 0,
-      step2SliderVal: 0,
       step2Locked: false,
-      step2Sustain3: true,
-      step2Auditioning: false,
-      tagIsPlaying: false,
-      step2Score: 0,
-      step2CentsError: 0,
+      tagPlaying: false,
+      tagTimers: [],
 
-      history: [],
-      timers: []
+      // Sing mode tracking
+      micLatestCents: null,
+      micSteadyFrames: 0,
+      micSteadyHistory: [],
+      micHoldRequiredFrames: 42, // ~0.75s of steady singing
+      micLockedTriggering: false,
+
+      // Round scores
+      roundResults: [],
+      currentStep1Score: 0,
+      currentStep1Cents: 0,
+
+      // Visualizer glow
+      ringIntensity: 0
     };
 
-    function shuffle(arr) {
-      const a = arr.slice();
-      for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]];
+    const $ = (id) => document.getElementById(id);
+
+    const ui = {
+      titleScreen: $('titleScreen'),
+      gameScreen: $('gameScreen'),
+      finaleScreen: $('finaleScreen'),
+      micToast: $('micToast'),
+      micToastText: $('micToastText'),
+
+      homeBtn: $('homeBtn'),
+      inputModeBtn: $('inputModeBtn'),
+      earModeBtn: $('earModeBtn'),
+      muteBtn: $('muteBtn'),
+      volIconOn: $('volIconOn'),
+      volIconOff: $('volIconOff'),
+      volumeSlider: $('volumeSlider'),
+
+      startSingBtn: $('startSingBtn'),
+      startGameBtn: $('startGameBtn'),
+      testSoundBtn: $('testSoundBtn'),
+      testSoundLabel: $('testSoundLabel'),
+
+      roundBadge: $('roundBadge'),
+      stepBadge: $('stepBadge'),
+      runningScore: $('runningScore'),
+      visualizerCanvas: $('visualizerCanvas'),
+      visualizerCaption: $('visualizerCaption'),
+
+      // Step 1
+      step1Area: $('step1Area'),
+      blowPipeBtn: $('blowPipeBtn'),
+      pipeKeyLabel: $('pipeKeyLabel'),
+      step1Instruction: $('step1Instruction'),
+      step1SliderControls: $('step1SliderControls'),
+      step1LiveCents: $('step1LiveCents'),
+      step1AuditionBtn: $('step1AuditionBtn'),
+      step1AuditionLabel: $('step1AuditionLabel'),
+      step1SliderHint: $('step1SliderHint'),
+      step1SliderTrack: $('step1SliderTrack'),
+      step1Thumb: $('step1Thumb'),
+      step1TargetMarker: $('step1TargetMarker'),
+      step1UserMarker: $('step1UserMarker'),
+
+      step1MicControls: $('step1MicControls'),
+      step1MicOrb: $('step1MicOrb'),
+      step1MicStatus: $('step1MicStatus'),
+      step1MicHint: $('step1MicHint'),
+      step1MicLiveCents: $('step1MicLiveCents'),
+      step1MicTunerWrap: $('step1MicTunerWrap'),
+      step1MicNeedle: $('step1MicNeedle'),
+      step1HoldPct: $('step1HoldPct'),
+      step1HoldFill: $('step1HoldFill'),
+
+      step1Feedback: $('step1Feedback'),
+      step1ScoreTitle: $('step1ScoreTitle'),
+      step1CentsDetail: $('step1CentsDetail'),
+      replayPipeBtn: $('replayPipeBtn'),
+      lockPitchBtn: $('lockPitchBtn'),
+      goToStep2Btn: $('goToStep2Btn'),
+
+      // Step 2 & 3
+      step2Area: $('step2Area'),
+      tagTitle: $('tagTitle'),
+      tagSubtitle: $('tagSubtitle'),
+      holdVoicesBtn: $('holdVoicesBtn'),
+      chordPillsRow: $('chordPillsRow'),
+      quartetCards: $('quartetCards'),
+      step2SliderControls: $('step2SliderControls'),
+      kathyPartLabel: $('kathyPartLabel'),
+      step2LiveCents: $('step2LiveCents'),
+      step2AuditionBtn: $('step2AuditionBtn'),
+      step2AuditionLabel: $('step2AuditionLabel'),
+      step2SliderHint: $('step2SliderHint'),
+      step2SliderTrack: $('step2SliderTrack'),
+      step2Thumb: $('step2Thumb'),
+      step2TargetMarker: $('step2TargetMarker'),
+      step2UserMarker: $('step2UserMarker'),
+
+      step2MicControls: $('step2MicControls'),
+      step2MicOrb: $('step2MicOrb'),
+      step2MicPartLabel: $('step2MicPartLabel'),
+      step2MicStatus: $('step2MicStatus'),
+      step2MicLiveCents: $('step2MicLiveCents'),
+      step2MicTunerWrap: $('step2MicTunerWrap'),
+      step2MicNeedle: $('step2MicNeedle'),
+      step2HoldPct: $('step2HoldPct'),
+      step2HoldFill: $('step2HoldFill'),
+
+      step2Feedback: $('step2Feedback'),
+      step2ScoreTitle: $('step2ScoreTitle'),
+      step2CentsDetail: $('step2CentsDetail'),
+      step2AngelBadge: $('step2AngelBadge'),
+      step2GlideNote: $('step2GlideNote'),
+      replayTagBtn: $('replayTagBtn'),
+      lockChordBtn: $('lockChordBtn'),
+      replayResolvedBtn: $('replayResolvedBtn'),
+      nextRoundBtn: $('nextRoundBtn'),
+
+      // Finale
+      finaleRankBadge: $('finaleRankBadge'),
+      finaleHeadline: $('finaleHeadline'),
+      finaleMessage: $('finaleMessage'),
+      finalOverall: $('finalOverall'),
+      finalBestRing: $('finalBestRing'),
+      finalChordAvg: $('finalChordAvg'),
+      breakdownList: $('breakdownList'),
+      playAgainBtn: $('playAgainBtn'),
+      backHomeBtn: $('backHomeBtn')
+    };
+
+    /* =========================================================================
+       6. VISUALS — STARFIELD, SNOWFALL, CELEBRATION NOTES & WAVE VISUALIZER
+       ========================================================================= */
+    const starCanvas = $('starfieldCanvas');
+    const starCtx = starCanvas.getContext('2d');
+    let bgParticles = [];
+    let celebrationParticles = [];
+
+    function resizeCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      starCanvas.width = window.innerWidth * dpr;
+      starCanvas.height = window.innerHeight * dpr;
+      starCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const vRect = ui.visualizerCanvas.getBoundingClientRect();
+      if (vRect.width > 0 && vRect.height > 0) {
+        ui.visualizerCanvas.width = vRect.width * dpr;
+        ui.visualizerCanvas.height = vRect.height * dpr;
       }
-      return a;
     }
 
-    function drawNextVoiceIdx() {
-      if (state.voiceDeck.length === 0) {
-        state.voiceDeck = shuffle([0, 1, 2, 3]);
-        // Avoid back-to-back repeat across deck boundary
-        if (state.voiceDeck[0] === state.lastVoiceIdx) {
-          const swapIdx = 1 + Math.floor(Math.random() * 3);
-          [state.voiceDeck[0], state.voiceDeck[swapIdx]] = [state.voiceDeck[swapIdx], state.voiceDeck[0]];
-        }
+    function initBackgroundParticles() {
+      bgParticles = [];
+      const count = window.innerWidth < 640 ? 48 : 80;
+      for (let i = 0; i < count; i++) {
+        const isSnow = i % 3 === 0;
+        bgParticles.push({
+          x: Math.random() * window.innerWidth,
+          y: Math.random() * window.innerHeight,
+          r: isSnow ? 1.2 + Math.random() * 2.2 : 0.7 + Math.random() * 1.5,
+          vy: isSnow ? 0.25 + Math.random() * 0.45 : -0.08 - Math.random() * 0.14,
+          vx: isSnow ? (Math.random() - 0.5) * 0.28 : (Math.random() - 0.5) * 0.08,
+          alpha: 0.2 + Math.random() * 0.55,
+          phase: Math.random() * Math.PI * 2,
+          isSnow
+        });
       }
-      const next = state.voiceDeck.shift();
+    }
+
+    function spawnCelebrationBurst(count = 26) {
+      const glyphs = ['♪', '♫', '✦', '✨', '★'];
+      const cx = window.innerWidth * 0.5;
+      const cy = window.innerHeight * 0.36;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const speed = 2.2 + Math.random() * 4.4;
+        celebrationParticles.push({
+          x: cx + (Math.random() - 0.5) * 60,
+          y: cy + (Math.random() - 0.5) * 30,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          life: 1,
+          decay: 0.011 + Math.random() * 0.01,
+          size: 14 + Math.random() * 12,
+          glyph: glyphs[i % glyphs.length],
+          color: i % 2 === 0 ? '#fde68a' : '#86efac'
+        });
+      }
+    }
+
+    function animateVisuals(ts) {
+      // 1. Background starlight & gentle holiday snow
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      starCtx.clearRect(0, 0, w, h);
+
+      for (const p of bgParticles) {
+        p.x += p.vx + (p.isSnow ? Math.sin(ts * 0.001 + p.phase) * 0.18 : 0);
+        p.y += p.vy;
+        if (p.y > h + 10) { p.y = -10; p.x = Math.random() * w; }
+        if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+        if (p.x > w + 10) p.x = -10;
+        if (p.x < -10) p.x = w + 10;
+
+        const twinkle = 0.65 + 0.35 * Math.sin(ts * 0.002 + p.phase);
+        starCtx.beginPath();
+        starCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        starCtx.fillStyle = p.isSnow
+          ? `rgba(255, 252, 240, ${p.alpha * 0.65})`
+          : `rgba(248, 217, 142, ${p.alpha * twinkle})`;
+        starCtx.fill();
+      }
+
+      // Celebratory musical notes & stars
+      for (let i = celebrationParticles.length - 1; i >= 0; i--) {
+        const c = celebrationParticles[i];
+        c.x += c.vx;
+        c.y += c.vy;
+        c.vy += 0.06;
+        c.life -= c.decay;
+        if (c.life <= 0) {
+          celebrationParticles.splice(i, 1);
+          continue;
+        }
+        starCtx.save();
+        starCtx.globalAlpha = clamp(c.life, 0, 1);
+        starCtx.font = `bold ${c.size}px 'Inter', sans-serif`;
+        starCtx.fillStyle = c.color;
+        starCtx.fillText(c.glyph, c.x, c.y);
+        starCtx.restore();
+      }
+
+      // 2. Live Harmonic Wave Visualizer
+      const vCanvas = ui.visualizerCanvas;
+      if (state.screen === 'game' && vCanvas.width > 0 && vCanvas.height > 0) {
+        const vCtx = vCanvas.getContext('2d');
+        const vw = vCanvas.width;
+        const vh = vCanvas.height;
+        vCtx.clearRect(0, 0, vw, vh);
+
+        // Golden concentric ring bloom when a chord locks
+        if (state.ringIntensity > 0.02) {
+          state.ringIntensity *= 0.985;
+          const cx = vw * 0.5;
+          const cy = vh * 0.5;
+          for (let r = 0; r < 3; r++) {
+            const phase = ((ts * 0.0007 + r * 0.33) % 1);
+            const radius = phase * vw * 0.45;
+            vCtx.beginPath();
+            vCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+            vCtx.strokeStyle = `rgba(248, 217, 142, ${(1 - phase) * state.ringIntensity * 0.55})`;
+            vCtx.lineWidth = 2.5;
+            vCtx.stroke();
+          }
+        }
+
+        // Waveform from Web Audio Analyser (or gentle resting sine)
+        vCtx.beginPath();
+        if (audio.analyser) {
+          const data = new Uint8Array(audio.analyser.fftSize);
+          audio.analyser.getByteTimeDomainData(data);
+          const slice = vw / data.length;
+          for (let i = 0; i < data.length; i++) {
+            const v = (data[i] - 128) / 128;
+            const y = vh * 0.5 + v * vh * 0.42;
+            if (i === 0) vCtx.moveTo(0, y);
+            else vCtx.lineTo(i * slice, y);
+          }
+        } else {
+          for (let x = 0; x <= vw; x += 6) {
+            const y = vh * 0.5 + Math.sin(x * 0.02 + ts * 0.003) * 4;
+            if (x === 0) vCtx.moveTo(x, y);
+            else vCtx.lineTo(x, y);
+          }
+        }
+        vCtx.strokeStyle = state.ringIntensity > 0.15 ? '#fde68a' : 'rgba(232, 188, 98, 0.85)';
+        vCtx.lineWidth = state.ringIntensity > 0.15 ? 3 : 2;
+        vCtx.stroke();
+      }
+
+      requestAnimationFrame(animateVisuals);
+    }
+
+    /* =========================================================================
+       7. DECKS, UI HELPERS & SLIDER POINTER LOGIC
+       ========================================================================= */
+    function showToast(msg, durationMs = 4200) {
+      ui.micToastText.textContent = msg;
+      ui.micToast.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => ui.micToast.classList.add('hidden'), durationMs);
+    }
+
+    function drawFromDeck(deckKey, sourceArr) {
+      if (!state[deckKey] || state[deckKey].length === 0) {
+        state[deckKey] = shuffle(sourceArr);
+      }
+      return state[deckKey].pop();
+    }
+
+    function drawNextVoiceIdx(allowedIndices = [0, 1, 2, 3]) {
+      const findCandidate = (avoidLast) =>
+        state.voiceDeck.findIndex(
+          (v) => allowedIndices.includes(v) && (!avoidLast || v !== state.lastVoiceIdx)
+        );
+
+      let idx = findCandidate(true);
+      if (idx === -1) {
+        state.voiceDeck = shuffle([0, 1, 2, 3]);
+        idx = findCandidate(true);
+      }
+      if (idx === -1) {
+        idx = findCandidate(false);
+      }
+
+      const [next] = state.voiceDeck.splice(idx, 1);
       state.lastVoiceIdx = next;
       return next;
     }
 
-    function drawFromDeck(deckKey, sourceArr) {
-      if (state[deckKey].length === 0) {
-        state[deckKey] = shuffle(sourceArr);
-      }
-      return state[deckKey].shift();
+    function centsToPercent(cents) {
+      const clamped = clamp(cents, SLIDER_MIN, SLIDER_MAX);
+      return ((clamped - SLIDER_MIN) / (SLIDER_MAX - SLIDER_MIN)) * 100;
     }
 
-    function centsToFreq(baseFreq, cents) {
-      return baseFreq * Math.pow(2, cents / 1200);
+    function setSliderThumb(stepNum, cents, glideClass = '') {
+      const thumb = stepNum === 1 ? ui.step1Thumb : ui.step2Thumb;
+      const track = stepNum === 1 ? ui.step1SliderTrack : ui.step2SliderTrack;
+      thumb.classList.remove('gliding', 'gliding-fast');
+      if (glideClass) thumb.classList.add(glideClass);
+      const pct = centsToPercent(cents);
+      thumb.style.left = `${pct}%`;
+      track.setAttribute('aria-valuenow', Math.round(cents));
     }
 
-    function freqToCentsError(userFreq, targetFreq) {
-      return 1200 * Math.log2(userFreq / targetFreq);
-    }
-
-    function scoreFromCents(absCents) {
-      if (absCents <= 3) return 100;
-      if (absCents <= 12) return Math.round(100 - (absCents - 3) * 0.9);
-      if (absCents <= 45) return Math.round(92 - (absCents - 12) * 0.85);
-      return Math.max(20, Math.round(64 - (absCents - 45) * 0.45));
-    }
-
-    function formatCents(cents) {
+    function updateLiveCentsUI(stepNum) {
+      const cents = stepNum === 1 ? state.sliderCentsStep1 : state.sliderCentsStep2;
+      const pill = stepNum === 1 ? ui.step1LiveCents : ui.step2LiveCents;
       const rounded = Math.round(cents);
-      if (rounded === 0) return '0¢ — Dead Center!';
-      return rounded > 0 ? `+${rounded}¢ sharp` : `${rounded}¢ flat`;
+      const sign = rounded > 0 ? '+' : '';
+      pill.textContent = `${sign}${rounded}¢`;
+      if (state.earMode && !(stepNum === 1 ? state.step1Locked : state.step2Locked)) {
+        pill.classList.add('hidden');
+      } else {
+        pill.classList.remove('hidden');
+      }
     }
 
-    function randomStartOffset(minAbs, maxAbs) {
-      const mag = minAbs + Math.random() * (maxAbs - minAbs);
-      return Math.random() < 0.5 ? -mag : mag;
+    function updateSliderFromValue(stepNum, newCents, glideClass = '') {
+      const clamped = clamp(newCents, SLIDER_MIN, SLIDER_MAX);
+      if (stepNum === 1) {
+        state.sliderCentsStep1 = clamped;
+        setSliderThumb(1, clamped, glideClass);
+        updateLiveCentsUI(1);
+        if (state.step1AuditionOn && !state.step1Locked) {
+          audio.updateVoiceFreq('user_step1', state.targetFreqStep1 * centsToMultiplier(clamped), 0.025);
+        }
+      } else {
+        state.sliderCentsStep2 = clamped;
+        setSliderThumb(2, clamped, glideClass);
+        updateLiveCentsUI(2);
+        if (state.step2AuditionOn && !state.step2Locked && !state.tagPlaying) {
+          audio.updateVoiceFreq('user_step2', state.targetFreqStep2 * centsToMultiplier(clamped), 0.025);
+        }
+      }
     }
 
-    function addTimer(fn, ms) {
-      const id = setTimeout(fn, ms);
-      state.timers.push(id);
-      return id;
+    function bindCustomSlider(trackEl, stepNum) {
+      let dragging = false;
+
+      const updateFromClientX = (clientX) => {
+        const rect = trackEl.getBoundingClientRect();
+        const ratio = clamp((clientX - rect.left) / rect.width, 0, 1);
+        const cents = SLIDER_MIN + ratio * (SLIDER_MAX - SLIDER_MIN);
+        updateSliderFromValue(stepNum, cents);
+      };
+
+      trackEl.addEventListener('pointerdown', (e) => {
+        if ((stepNum === 1 && state.step1Locked) || (stepNum === 2 && (state.step2Locked || state.tagPlaying))) return;
+        audio.init();
+        dragging = true;
+        trackEl.classList.add('dragging');
+        trackEl.setPointerCapture(e.pointerId);
+
+        // Auto-enable user voice audition when Kathy touches the slider
+        if (stepNum === 1 && !state.step1AuditionOn) {
+          setStep1Audition(true);
+        } else if (stepNum === 2 && !state.step2AuditionOn) {
+          setStep2Audition(true);
+        }
+        updateFromClientX(e.clientX);
+      });
+
+      trackEl.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        updateFromClientX(e.clientX);
+      });
+
+      const endDrag = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        trackEl.classList.remove('dragging');
+        try { trackEl.releasePointerCapture(e.pointerId); } catch (_) {}
+      };
+      trackEl.addEventListener('pointerup', endDrag);
+      trackEl.addEventListener('pointercancel', endDrag);
     }
 
-    function clearTimers() {
-      state.timers.forEach((id) => clearTimeout(id));
-      state.timers = [];
+    // Press-and-hold auto-repeat for -5¢ / -1¢ / +1¢ / +5¢ buttons
+    function bindNudgeButtons() {
+      document.querySelectorAll('.nudge-btn').forEach((btn) => {
+        const stepNum = Number(btn.dataset.step);
+        const delta = Number(btn.dataset.nudge);
+        let holdTimeout = null;
+        let repeatInterval = null;
+
+        const applyNudge = () => {
+          if ((stepNum === 1 && state.step1Locked) || (stepNum === 2 && (state.step2Locked || state.tagPlaying))) return;
+          audio.init();
+          if (stepNum === 1 && !state.step1AuditionOn) setStep1Audition(true);
+          if (stepNum === 2 && !state.step2AuditionOn) setStep2Audition(true);
+          const cur = stepNum === 1 ? state.sliderCentsStep1 : state.sliderCentsStep2;
+          updateSliderFromValue(stepNum, cur + delta, 'gliding-fast');
+          triggerHaptic(8);
+        };
+
+        const stopRepeat = () => {
+          clearTimeout(holdTimeout);
+          clearInterval(repeatInterval);
+        };
+
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          applyNudge();
+          holdTimeout = setTimeout(() => {
+            repeatInterval = setInterval(applyNudge, 95);
+          }, 320);
+        });
+        btn.addEventListener('pointerup', stopRepeat);
+        btn.addEventListener('pointerleave', stopRepeat);
+        btn.addEventListener('pointercancel', stopRepeat);
+      });
     }
 
     /* =========================================================================
-       5. DOM ELEMENTS
+       8. MODE TOGGLES (EAR MODE & SING / SLIDER MODE)
        ========================================================================= */
-    const el = {
-      titleScreen: document.getElementById('titleScreen'),
-      gameScreen: document.getElementById('gameScreen'),
-      finaleScreen: document.getElementById('finaleScreen'),
+    function syncModeUI() {
+      // Ear mode button
+      ui.earModeBtn.textContent = state.earMode ? '👂 Ear Mode' : '🎯 Tuner Assist';
+      ui.earModeBtn.classList.toggle('active-toggle', state.earMode);
 
-      homeBtn: document.getElementById('homeBtn'),
-      inputModeBtn: document.getElementById('inputModeBtn'),
-      earModeBtn: document.getElementById('earModeBtn'),
-      muteBtn: document.getElementById('muteBtn'),
-      volIconOn: document.getElementById('volIconOn'),
-      volIconOff: document.getElementById('volIconOff'),
-      volumeSlider: document.getElementById('volumeSlider'),
+      // Input mode button
+      ui.inputModeBtn.textContent = state.inputMode === 'mic' ? '🎤 Sing' : '🎚️ Slide';
+      ui.inputModeBtn.classList.toggle('active-toggle', state.inputMode === 'mic');
 
-      startSingBtn: document.getElementById('startSingBtn'),
-      startGameBtn: document.getElementById('startGameBtn'),
-      testSoundBtn: document.getElementById('testSoundBtn'),
-      testSoundLabel: document.getElementById('testSoundLabel'),
-      micToast: document.getElementById('micToast'),
-      micToastText: document.getElementById('micToastText'),
+      // Hints & tuner bars
+      ui.step1SliderHint.textContent = state.earMode ? 'Tune by Ear' : 'Target is 0¢ (Center)';
+      ui.step2SliderHint.textContent = state.earMode ? 'Listen for beating to vanish' : 'Aim for 0¢ (Just Intonation)';
 
-      roundBadge: document.getElementById('roundBadge'),
-      stepBadge: document.getElementById('stepBadge'),
-      runningScore: document.getElementById('runningScore'),
-      visualizerCaption: document.getElementById('visualizerCaption'),
-
-      // Step 1
-      step1Area: document.getElementById('step1Area'),
-      step1SliderControls: document.getElementById('step1SliderControls'),
-      step1MicControls: document.getElementById('step1MicControls'),
-      step1MicOrb: document.getElementById('step1MicOrb'),
-      step1MicStatus: document.getElementById('step1MicStatus'),
-      step1MicHint: document.getElementById('step1MicHint'),
-      step1MicLiveCents: document.getElementById('step1MicLiveCents'),
-      step1MicTunerWrap: document.getElementById('step1MicTunerWrap'),
-      step1MicNeedle: document.getElementById('step1MicNeedle'),
-      step1HoldPct: document.getElementById('step1HoldPct'),
-      step1HoldFill: document.getElementById('step1HoldFill'),
-      blowPipeBtn: document.getElementById('blowPipeBtn'),
-      replayPipeBtn: document.getElementById('replayPipeBtn'),
-      pipeKeyLabel: document.getElementById('pipeKeyLabel'),
-      step1LiveCents: document.getElementById('step1LiveCents'),
-      step1SliderHint: document.getElementById('step1SliderHint'),
-      step1AuditionBtn: document.getElementById('step1AuditionBtn'),
-      step1AuditionLabel: document.getElementById('step1AuditionLabel'),
-      step1SliderTrack: document.getElementById('step1SliderTrack'),
-      step1Thumb: document.getElementById('step1Thumb'),
-      step1TargetMarker: document.getElementById('step1TargetMarker'),
-      step1UserMarker: document.getElementById('step1UserMarker'),
-      step1Feedback: document.getElementById('step1Feedback'),
-      step1ScoreTitle: document.getElementById('step1ScoreTitle'),
-      step1CentsDetail: document.getElementById('step1CentsDetail'),
-      lockPitchBtn: document.getElementById('lockPitchBtn'),
-      goToStep2Btn: document.getElementById('goToStep2Btn'),
-
-      // Step 2 & 3
-      step2Area: document.getElementById('step2Area'),
-      step2SliderControls: document.getElementById('step2SliderControls'),
-      step2MicControls: document.getElementById('step2MicControls'),
-      step2MicOrb: document.getElementById('step2MicOrb'),
-      step2MicPartLabel: document.getElementById('step2MicPartLabel'),
-      step2MicStatus: document.getElementById('step2MicStatus'),
-      step2MicLiveCents: document.getElementById('step2MicLiveCents'),
-      step2MicTunerWrap: document.getElementById('step2MicTunerWrap'),
-      step2MicNeedle: document.getElementById('step2MicNeedle'),
-      step2HoldPct: document.getElementById('step2HoldPct'),
-      step2HoldFill: document.getElementById('step2HoldFill'),
-      tagTitle: document.getElementById('tagTitle'),
-      tagSubtitle: document.getElementById('tagSubtitle'),
-      replayTagBtn: document.getElementById('replayTagBtn'),
-      holdVoicesBtn: document.getElementById('holdVoicesBtn'),
-      chordPillsRow: document.getElementById('chordPillsRow'),
-      quartetCards: document.getElementById('quartetCards'),
-      kathyPartLabel: document.getElementById('kathyPartLabel'),
-      step2LiveCents: document.getElementById('step2LiveCents'),
-      step2SliderHint: document.getElementById('step2SliderHint'),
-      step2AuditionBtn: document.getElementById('step2AuditionBtn'),
-      step2AuditionLabel: document.getElementById('step2AuditionLabel'),
-      step2SliderTrack: document.getElementById('step2SliderTrack'),
-      step2Thumb: document.getElementById('step2Thumb'),
-      step2TargetMarker: document.getElementById('step2TargetMarker'),
-      step2UserMarker: document.getElementById('step2UserMarker'),
-      step2Feedback: document.getElementById('step2Feedback'),
-      step2ScoreTitle: document.getElementById('step2ScoreTitle'),
-      step2CentsDetail: document.getElementById('step2CentsDetail'),
-      step2AngelBadge: document.getElementById('step2AngelBadge'),
-      step2GlideNote: document.getElementById('step2GlideNote'),
-      lockChordBtn: document.getElementById('lockChordBtn'),
-      replayResolvedBtn: document.getElementById('replayResolvedBtn'),
-      nextRoundBtn: document.getElementById('nextRoundBtn'),
-
-      // Finale
-      finaleRankBadge: document.getElementById('finaleRankBadge'),
-      finaleHeadline: document.getElementById('finaleHeadline'),
-      finaleMessage: document.getElementById('finaleMessage'),
-      finalOverall: document.getElementById('finalOverall'),
-      finalBestRing: document.getElementById('finalBestRing'),
-      finalChordAvg: document.getElementById('finalChordAvg'),
-      breakdownList: document.getElementById('breakdownList'),
-      playAgainBtn: document.getElementById('playAgainBtn'),
-      backHomeBtn: document.getElementById('backHomeBtn')
-    };
-
-    /* =========================================================================
-       5B. CUSTOM POINTER-EVENT SLIDER & EAR MODE HELPERS
-       ========================================================================= */
-    function sliderValToPct(val) {
-      return ((Math.max(-250, Math.min(250, val)) + 250) / 500) * 100;
-    }
-
-    function updateEarModeUI() {
+      ui.step1MicTunerWrap.classList.toggle('hidden', state.earMode);
+      ui.step2MicTunerWrap.classList.toggle('hidden', state.earMode);
       if (state.earMode) {
-        el.earModeBtn.classList.add('active-toggle');
-        el.earModeBtn.textContent = '👂 Ear Mode';
-        el.step1LiveCents.classList.add('hidden');
-        el.step2LiveCents.classList.add('hidden');
-        el.step1MicLiveCents.classList.add('hidden');
-        el.step2MicLiveCents.classList.add('hidden');
-        el.step1MicTunerWrap.classList.add('hidden');
-        el.step2MicTunerWrap.classList.add('hidden');
-        el.step1SliderHint.textContent = 'Tune by Ear';
-        el.step2SliderHint.textContent = 'Listen for beating to vanish';
-      } else {
-        el.earModeBtn.classList.remove('active-toggle');
-        el.earModeBtn.textContent = '🎛️ Tuner Assist';
-        if (!state.step1Locked) {
-          el.step1LiveCents.classList.remove('hidden');
-          el.step1MicLiveCents.classList.remove('hidden');
-          el.step1MicTunerWrap.classList.remove('hidden');
+        ui.step1MicLiveCents.classList.add('hidden');
+        ui.step2MicLiveCents.classList.add('hidden');
+      }
+
+      updateLiveCentsUI(1);
+      updateLiveCentsUI(2);
+
+      // Show slider vs mic panel when unlocked
+      if (state.screen === 'game') {
+        if (state.step === 1 && !state.step1Locked) {
+          const useMic = state.inputMode === 'mic';
+          ui.step1SliderControls.classList.toggle('hidden', useMic);
+          ui.step1MicControls.classList.toggle('hidden', !useMic);
+          ui.step1Instruction.textContent = useMic
+            ? 'Sing the pitch pipe note — hold a steady "Ahh" to lock in!'
+            : 'Slide to match the tonic note by ear, then lock it in.';
+          if (useMic) {
+            setStep1Audition(false);
+            beginMicTrackingForStep(1);
+          } else {
+            micDetector.stopListening();
+          }
+        } else if (state.step === 2 && !state.step2Locked) {
+          const useMic = state.inputMode === 'mic';
+          ui.step2SliderControls.classList.toggle('hidden', useMic);
+          ui.step2MicControls.classList.toggle('hidden', !useMic);
+          if (useMic) {
+            setStep2Audition(false);
+            if (!state.tagPlaying) beginMicTrackingForStep(2);
+          } else {
+            micDetector.stopListening();
+          }
         }
-        if (!state.step2Locked) {
-          el.step2LiveCents.classList.remove('hidden');
-          el.step2MicLiveCents.classList.remove('hidden');
-          el.step2MicTunerWrap.classList.remove('hidden');
-        }
-        el.step1SliderHint.textContent = 'Tuner Assist Active';
-        el.step2SliderHint.textContent = 'Aim for 0¢';
-        updateLiveCentsDisplay();
       }
     }
 
-    let toastTimer = null;
-    function showMicToast(msg, duration = 4200) {
-      el.micToastText.textContent = msg;
-      el.micToast.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.micToast.classList.add('hidden'), duration);
-    }
-
-    function resetMicTrackingUI(stepNum) {
-      state.micLastFreq = null;
-      state.micSteadyFrames = 0;
-      state.micAnchorFreq = null;
-      const orb = stepNum === 1 ? el.step1MicOrb : el.step2MicOrb;
-      const fill = stepNum === 1 ? el.step1HoldFill : el.step2HoldFill;
-      const pct = stepNum === 1 ? el.step1HoldPct : el.step2HoldPct;
-      const needle = stepNum === 1 ? el.step1MicNeedle : el.step2MicNeedle;
-      const liveCents = stepNum === 1 ? el.step1MicLiveCents : el.step2MicLiveCents;
-      orb.classList.remove('singing');
-      orb.style.transform = 'scale(1)';
-      fill.style.width = '0%';
-      pct.textContent = '0%';
-      needle.style.left = '50%';
-      liveCents.textContent = '—';
-    }
-
-    function updateInputModeUI() {
-      if (state.singMode) {
-        el.inputModeBtn.classList.add('active-toggle');
-        el.inputModeBtn.textContent = '🎤 Sing';
-      } else {
-        el.inputModeBtn.classList.remove('active-toggle');
-        el.inputModeBtn.textContent = '🎚️ Slide';
-      }
-      el.step1SliderControls.classList.toggle('hidden', state.singMode);
-      el.step1MicControls.classList.toggle('hidden', !state.singMode);
-      el.step2SliderControls.classList.toggle('hidden', state.singMode);
-      el.step2MicControls.classList.toggle('hidden', !state.singMode);
-      updateEarModeUI();
-    }
-
-    async function setSingMode(enabled) {
-      if (enabled) {
-        const res = await pitchDetector.requestPermission();
-        if (!res.ok) {
-          state.singMode = false;
-          updateInputModeUI();
-          showMicToast(res.reason, 5500);
+    async function switchInputMode(targetMode) {
+      if (targetMode === 'mic') {
+        const ok = await micDetector.requestMic();
+        if (!ok) {
+          showToast('Microphone permission was blocked — using Slider Mode instead!');
+          state.inputMode = 'slider';
+          syncModeUI();
           return false;
         }
-        state.singMode = true;
-        updateInputModeUI();
-        // Mute Kathy's synth voice so she hears her own real voice
-        audio.stopVoice('userStep1', 0.1);
-        audio.stopVoice('userStep2', 0.1);
-        state.step1Auditioning = false;
-        state.step2Auditioning = false;
-        updateStep1AuditionUI();
-        updateStep2TogglesUI();
-
-        if (!el.gameScreen.classList.contains('hidden')) {
-          if (state.step === 1 && !state.step1Locked) startMicListening(1);
-          else if (state.step === 2 && !state.step2Locked && !state.tagIsPlaying) startMicListening(2);
-        }
+        state.inputMode = 'mic';
+        syncModeUI();
         return true;
       } else {
-        state.singMode = false;
-        pitchDetector.stop();
-        updateInputModeUI();
+        micDetector.stopListening();
+        state.inputMode = 'slider';
+        syncModeUI();
         return true;
       }
     }
 
-    function startMicListening(stepNum) {
-      if (!state.singMode || !pitchDetector.isReady) return;
-      resetMicTrackingUI(stepNum);
+    /* =========================================================================
+       9. LIVE SING MODE TRACKING & STEADY-PITCH AUTO-LOCK
+       ========================================================================= */
+    function resetMicSteady() {
+      state.micLatestCents = null;
+      state.micSteadyFrames = 0;
+      state.micSteadyHistory = [];
+      state.micLockedTriggering = false;
+      ui.step1HoldFill.style.width = '0%';
+      ui.step1HoldPct.textContent = '0%';
+      ui.step2HoldFill.style.width = '0%';
+      ui.step2HoldPct.textContent = '0%';
+      ui.step1MicOrb.classList.remove('singing');
+      ui.step2MicOrb.classList.remove('singing');
+    }
 
-      const targetFreq = stepNum === 1
-        ? state.currentKey.freq
-        : state.targetFreqs[state.missingVoiceIdx];
+    function beginMicTrackingForStep(stepNum) {
+      resetMicSteady();
+      const targetFreq = stepNum === 1 ? state.targetFreqStep1 : state.targetFreqStep2;
+      const orb = stepNum === 1 ? ui.step1MicOrb : ui.step2MicOrb;
+      const statusEl = stepNum === 1 ? ui.step1MicStatus : ui.step2MicStatus;
+      const livePill = stepNum === 1 ? ui.step1MicLiveCents : ui.step2MicLiveCents;
+      const needle = stepNum === 1 ? ui.step1MicNeedle : ui.step2MicNeedle;
+      const holdFill = stepNum === 1 ? ui.step1HoldFill : ui.step2HoldFill;
+      const holdPct = stepNum === 1 ? ui.step1HoldPct : ui.step2HoldPct;
 
-      const orb = stepNum === 1 ? el.step1MicOrb : el.step2MicOrb;
-      const statusEl = stepNum === 1 ? el.step1MicStatus : el.step2MicStatus;
-      const fill = stepNum === 1 ? el.step1HoldFill : el.step2HoldFill;
-      const pctEl = stepNum === 1 ? el.step1HoldPct : el.step2HoldPct;
-      const needle = stepNum === 1 ? el.step1MicNeedle : el.step2MicNeedle;
-      const liveCentsEl = stepNum === 1 ? el.step1MicLiveCents : el.step2MicLiveCents;
-
-      statusEl.textContent = stepNum === 1
-        ? `Sing "${state.currentKey.display}" now!`
-        : `Sing your ${VOICE_PARTS[state.missingVoiceIdx]} "Ahh" now!`;
-
-      pitchDetector.start(({ freq, rms }) => {
-        if ((stepNum === 1 && state.step1Locked) || (stepNum === 2 && state.step2Locked)) {
-          pitchDetector.stop();
-          return;
-        }
-
-        const scale = 1 + Math.min(0.22, rms * 2.2);
-        orb.style.transform = `scale(${scale.toFixed(3)})`;
+      micDetector.startListening(({ freq }) => {
+        if (state.micLockedTriggering) return;
+        if ((stepNum === 1 && state.step1Locked) || (stepNum === 2 && (state.step2Locked || state.tagPlaying))) return;
 
         if (!freq) {
           orb.classList.remove('singing');
           state.micSteadyFrames = Math.max(0, state.micSteadyFrames - 2);
-          const p = Math.round((state.micSteadyFrames / state.micSteadyTargetFrames) * 100);
-          fill.style.width = `${p}%`;
-          pctEl.textContent = `${p}%`;
+          const pct = Math.round((state.micSteadyFrames / state.micHoldRequiredFrames) * 100);
+          holdFill.style.width = `${pct}%`;
+          holdPct.textContent = `${pct}%`;
+          return;
+        }
+
+        // Fold octave error if singer is exactly an octave off?
+        // Actually in Pitch Pipe (Step 1), singing the tonic in either octave is valid for singers;
+        // In Step 2 (4-part harmony), keep exact octave unless > 700¢ away so part placement matters!
+        let cents = freqRatioToCents(freq, targetFreq);
+        if (stepNum === 1) {
+          while (cents > 600) cents -= 1200;
+          while (cents < -600) cents += 1200;
+        }
+
+        // Ignore wild out-of-range noise
+        if (Math.abs(cents) > 450) {
+          orb.classList.remove('singing');
           return;
         }
 
         orb.classList.add('singing');
-        state.micLastFreq = freq;
+        state.micLatestCents = cents;
 
-        // Update live tuner (shown only in Tuner Assist mode)
-        const err = freqToCentsError(freq, targetFreq);
-        const clampedErr = Math.max(-150, Math.min(150, err));
-        needle.style.left = `${((clampedErr + 150) / 300) * 100}%`;
-        const rErr = Math.round(err);
-        liveCentsEl.textContent = rErr === 0 ? '0¢ ✓' : `${rErr > 0 ? '+' : ''}${rErr}¢`;
-
-        // Stability check: hold within ±22¢ of anchor pitch to auto-lock
-        if (!state.micAnchorFreq) {
-          state.micAnchorFreq = freq;
-          state.micSteadyFrames = 1;
+        if (!state.earMode) {
+          const rounded = Math.round(cents);
+          livePill.textContent = `${rounded > 0 ? '+' : ''}${rounded}¢`;
+          livePill.classList.remove('hidden');
+          const needlePct = clamp(((cents + 100) / 200) * 100, 4, 96);
+          needle.style.left = `${needlePct}%`;
         } else {
-          const drift = Math.abs(freqToCentsError(freq, state.micAnchorFreq));
-          if (drift <= 22) {
-            // Smoothly average anchor so tiny vibrato stays rock solid
-            state.micAnchorFreq = state.micAnchorFreq * 0.85 + freq * 0.15;
-            state.micSteadyFrames += 1;
-            statusEl.textContent = 'Holding steady... keep singing!';
-          } else {
-            state.micAnchorFreq = freq;
-            state.micSteadyFrames = Math.max(0, state.micSteadyFrames - 3);
-            statusEl.textContent = 'Listening to your voice...';
-          }
+          livePill.classList.add('hidden');
         }
 
-        const p = Math.min(100, Math.round((state.micSteadyFrames / state.micSteadyTargetFrames) * 100));
-        fill.style.width = `${p}%`;
-        pctEl.textContent = `${p}%`;
+        // Track stability over recent frames
+        state.micSteadyHistory.push(cents);
+        if (state.micSteadyHistory.length > 14) state.micSteadyHistory.shift();
 
-        if (state.micSteadyFrames >= state.micSteadyTargetFrames) {
-          pitchDetector.stop();
+        const minC = Math.min(...state.micSteadyHistory);
+        const maxC = Math.max(...state.micSteadyHistory);
+        if (maxC - minC <= 32) {
+          state.micSteadyFrames = Math.min(state.micHoldRequiredFrames, state.micSteadyFrames + 1);
+          statusEl.textContent = stepNum === 1 ? 'Hearing you — hold steady...' : 'Beautiful — hold steady to lock!';
+        } else {
+          state.micSteadyFrames = Math.max(0, state.micSteadyFrames - 1);
+        }
+
+        const pct = Math.round((state.micSteadyFrames / state.micHoldRequiredFrames) * 100);
+        holdFill.style.width = `${pct}%`;
+        holdPct.textContent = `${pct}%`;
+
+        if (state.micSteadyFrames >= state.micHoldRequiredFrames) {
+          state.micLockedTriggering = true;
+          const avgCents = state.micSteadyHistory.reduce((a, b) => a + b, 0) / state.micSteadyHistory.length;
+          state.micLatestCents = avgCents;
+          triggerHaptic(18);
           if (stepNum === 1) lockStep1Pitch();
           else lockStep2Chord();
         }
       });
     }
 
-    function updateLiveCentsDisplay() {
-      if (state.earMode) return;
-      if (state.step === 1 && state.currentKey) {
-        const err = Math.round(freqToCentsError(getStep1UserFreq(), state.currentKey.freq));
-        el.step1LiveCents.textContent = err === 0 ? '0¢ ✓' : `${err > 0 ? '+' : ''}${err}¢`;
-      } else if (state.step === 2 && state.targetFreqs.length) {
-        const err = Math.round(freqToCentsError(getStep2UserFreq(), state.targetFreqs[state.missingVoiceIdx]));
-        el.step2LiveCents.textContent = err === 0 ? '0¢ ✓' : `${err > 0 ? '+' : ''}${err}¢`;
-      }
-    }
-
-    function setStep1SliderValue(val) {
-      const clamped = Math.max(-250, Math.min(250, val));
-      state.step1SliderVal = clamped;
-      el.step1Thumb.style.left = `${sliderValToPct(clamped)}%`;
-      el.step1SliderTrack.setAttribute('aria-valuenow', Math.round(clamped));
-      updateLiveCentsDisplay();
-    }
-
-    function setStep2SliderValue(val) {
-      const clamped = Math.max(-250, Math.min(250, val));
-      state.step2SliderVal = clamped;
-      el.step2Thumb.style.left = `${sliderValToPct(clamped)}%`;
-      el.step2SliderTrack.setAttribute('aria-valuenow', Math.round(clamped));
-      updateLiveCentsDisplay();
-    }
-
-    function bindPointerSlider(trackEl, onChange, isLockedFn) {
-      let dragging = false;
-      let lastTick = 0;
-
-      function updateFromPointer(e) {
-        const rect = trackEl.getBoundingClientRect();
-        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        const val = -250 + ratio * 500;
-        const tick = Math.round(val / 25);
-        if (tick !== lastTick) {
-          lastTick = tick;
-          triggerHaptic(6);
-        }
-        onChange(val);
-      }
-
-      trackEl.addEventListener('pointerdown', (e) => {
-        if (isLockedFn()) return;
-        e.preventDefault();
-        dragging = true;
-        trackEl.classList.add('dragging');
-        trackEl.setPointerCapture(e.pointerId);
-        updateFromPointer(e);
-      });
-
-      trackEl.addEventListener('pointermove', (e) => {
-        if (!dragging || isLockedFn()) return;
-        e.preventDefault();
-        updateFromPointer(e);
-      });
-
-      const endDrag = () => {
-        if (!dragging) return;
-        dragging = false;
-        trackEl.classList.remove('dragging');
-      };
-      trackEl.addEventListener('pointerup', endDrag);
-      trackEl.addEventListener('pointercancel', endDrag);
-    }
-
     /* =========================================================================
-       6. SCREEN & ROUND FLOW
+       10. GAME FLOW — ROUNDS, STEP 1 (PITCH PIPE), STEP 2 (TAG), STEP 3 (RING)
        ========================================================================= */
+    function clearTagTimers() {
+      state.tagTimers.forEach((t) => clearTimeout(t));
+      state.tagTimers = [];
+      state.tagPlaying = false;
+    }
+
     function showScreen(name) {
-      clearTimers();
-      pitchDetector.stop();
-      audio.stopAll(0.18);
-      visBloomTarget = 0.2;
-      el.gameScreen.classList.remove('chord-ringing');
-
-      el.titleScreen.classList.toggle('hidden', name !== 'title');
-      el.gameScreen.classList.toggle('hidden', name !== 'game');
-      el.finaleScreen.classList.toggle('hidden', name !== 'finale');
-
+      state.screen = name;
+      ui.titleScreen.classList.toggle('hidden', name !== 'title');
+      ui.gameScreen.classList.toggle('hidden', name !== 'game');
+      ui.finaleScreen.classList.toggle('hidden', name !== 'finale');
       if (name === 'game') {
-        requestAnimationFrame(resizeVisualizer);
+        requestAnimationFrame(resizeCanvases);
       }
     }
 
-    function startNewGame() {
+    function startNewSet() {
       audio.init();
-      state.roundIndex = 0;
-      state.history = [];
-      state.voiceDeck = [];
-      state.keyDeck = [];
-      state.tagDeck = [];
+      clearTagTimers();
+      audio.stopAllVoices(0.08);
+      micDetector.stopListening();
+
+      state.roundIdx = 0;
+      state.roundResults = [];
+      state.keyDeck = shuffle(KEYS);
+      state.tagDeck = shuffle(BARBERSHOP_TAGS);
+      state.voiceDeck = shuffle([0, 1, 2, 3]);
       state.lastVoiceIdx = -1;
-      el.runningScore.textContent = '—';
+
+      ui.runningScore.textContent = '—';
       showScreen('game');
       startRound();
     }
 
-    function updateRunningScore() {
-      if (!state.history.length) {
-        el.runningScore.textContent = '—';
-        return;
-      }
-      const avg = Math.round(
-        state.history.reduce((sum, r) => sum + (r.pipeScore + r.chordScore) / 2, 0) / state.history.length
-      );
-      el.runningScore.textContent = `${avg}%`;
-    }
-
     function startRound() {
-      clearTimers();
-      pitchDetector.stop();
-      audio.stopAll(0.15);
+      clearTagTimers();
+      audio.stopAllVoices(0.1);
+      micDetector.stopListening();
+      ui.gameScreen.classList.remove('chord-ringing');
 
-      state.roundIndex += 1;
       state.step = 1;
+      state.step1Locked = false;
+      state.step2Locked = false;
+      state.step1AuditionOn = false;
+      state.step2AuditionOn = true;
+      state.step2HoldVoicesOn = true;
+
       state.currentKey = drawFromDeck('keyDeck', KEYS);
       state.currentTag = drawFromDeck('tagDeck', BARBERSHOP_TAGS);
       state.roundBaseFreq = state.currentKey.bassBase;
-      state.missingVoiceIdx = drawNextVoiceIdx();
+      state.missingVoiceIdx = drawNextVoiceIdx(state.currentTag.allowedMissing || [0, 1, 2, 3]);
+      state.targetFreqStep1 = state.currentKey.freq;
 
-      const finalStep = state.currentTag.steps[state.currentTag.steps.length - 1];
-      state.targetFreqs = finalStep.ratios.map((r) => state.roundBaseFreq * r);
+      // Random starting slider offset (55¢ to 165¢ flat or sharp)
+      const sign1 = Math.random() < 0.5 ? -1 : 1;
+      state.sliderCentsStep1 = sign1 * (55 + Math.floor(Math.random() * 110));
 
-      el.roundBadge.textContent = `Round ${state.roundIndex} of ${state.totalRounds}`;
-      el.stepBadge.textContent = 'Step 1: Pitch Pipe';
-      el.pipeKeyLabel.textContent = state.currentKey.display;
-      el.visualizerCaption.textContent = `Key of ${state.currentKey.display}`;
-      visBloomTarget = 0.2;
+      // Header & Step 1 UI reset
+      ui.roundBadge.textContent = `Round ${state.roundIdx + 1} of ${state.totalRounds}`;
+      ui.stepBadge.textContent = 'Step 1: Pitch Pipe';
+      ui.pipeKeyLabel.textContent = state.currentKey.display;
+      ui.visualizerCaption.textContent = `Key of ${state.currentKey.display} — Pitch Pipe`;
 
-      // Reset Step 1
-      state.step1Locked = false;
-      state.step1Auditioning = false;
-      state.step1OffsetCents = randomStartOffset(55, 175);
+      ui.step1Area.classList.remove('hidden');
+      ui.step2Area.classList.add('hidden');
 
-      el.gameScreen.classList.remove('chord-ringing');
-      el.step1SliderTrack.classList.remove('disabled');
-      el.step1Thumb.classList.remove('gliding', 'gliding-fast');
-      el.step1UserMarker.style.transition = 'left 0.15s ease';
-      setStep1SliderValue(0);
-      el.step1TargetMarker.classList.add('hidden');
-      el.step1UserMarker.classList.add('hidden');
-      el.step1Feedback.classList.add('hidden');
-      el.step1Feedback.classList.remove('score-celebrate');
-      el.replayPipeBtn.classList.remove('hidden');
-      el.lockPitchBtn.classList.remove('hidden');
-      el.goToStep2Btn.classList.add('hidden');
-      updateStep1AuditionUI();
-      updateInputModeUI();
-      resetMicTrackingUI(1);
+      ui.step1SliderTrack.classList.remove('disabled');
+      ui.step1TargetMarker.classList.add('hidden');
+      ui.step1UserMarker.classList.add('hidden');
+      ui.step1Feedback.classList.add('hidden');
+      ui.step1Feedback.classList.remove('score-celebrate');
+      ui.lockPitchBtn.classList.remove('hidden');
+      ui.replayPipeBtn.classList.remove('hidden');
+      ui.goToStep2Btn.classList.add('hidden');
+      ui.step1AuditionBtn.classList.remove('active-toggle');
+      ui.step1AuditionLabel.textContent = 'Hear Voice: OFF';
 
-      el.step1Area.classList.remove('hidden');
-      el.step2Area.classList.add('hidden');
+      setSliderThumb(1, state.sliderCentsStep1);
+      syncModeUI();
 
-      addTimer(() => triggerPitchPipe(), 260);
+      // Blow the pitch pipe to start the round!
+      blowPitchPipe();
     }
 
-    /* =========================================================================
-       7. STEP 1 — PITCH PIPE LOGIC
-       ========================================================================= */
-    function triggerPitchPipe() {
-      if (state.step1Auditioning) {
-        setStep1Audition(false);
-      }
-      pitchDetector.stop();
-      if (state.singMode) {
-        resetMicTrackingUI(1);
-        el.step1MicStatus.textContent = `Listening to Pitch Pipe (${state.currentKey.display})...`;
-      }
-      el.blowPipeBtn.classList.add('blowing');
-      el.visualizerCaption.textContent = `Pitch Pipe: ${state.currentKey.display}`;
-      visBloomTarget = 0.45;
-      audio.playPitchPipe(state.currentKey.freq, 1.45);
-      addTimer(() => {
-        el.blowPipeBtn.classList.remove('blowing');
-        if (!state.step1Locked) {
-          visBloomTarget = 0.2;
-          if (state.singMode) startMicListening(1);
-        }
-      }, 1500);
-    }
-
-    function getStep1UserFreq() {
-      if (state.singMode && state.micLastFreq) {
-        return state.micAnchorFreq || state.micLastFreq;
-      }
-      return centsToFreq(state.currentKey.freq, state.step1OffsetCents + state.step1SliderVal);
-    }
-
-    function updateStep1AuditionUI() {
-      if (state.step1Auditioning) {
-        el.step1AuditionBtn.classList.add('active-toggle');
-        el.step1AuditionLabel.textContent = 'Hear Voice: ON';
-      } else {
-        el.step1AuditionBtn.classList.remove('active-toggle');
-        el.step1AuditionLabel.textContent = 'Hear Voice: OFF';
-      }
+    function blowPitchPipe() {
+      audio.init();
+      ui.blowPipeBtn.classList.add('blowing');
+      audio.playPitchPipe(state.targetFreqStep1, 1550);
+      setTimeout(() => ui.blowPipeBtn.classList.remove('blowing'), 900);
     }
 
     function setStep1Audition(on) {
-      state.step1Auditioning = on;
-      updateStep1AuditionUI();
+      state.step1AuditionOn = on;
+      ui.step1AuditionBtn.classList.toggle('active-toggle', on);
+      ui.step1AuditionLabel.textContent = on ? 'Hear Voice: ON' : 'Hear Voice: OFF';
       if (on) {
-        audio.startVoice('userStep1', getStep1UserFreq(), { gain: 0.24, pan: 0, vibrato: false });
-        el.visualizerCaption.textContent = 'Matching Pitch Pipe...';
+        const freq = state.targetFreqStep1 * centsToMultiplier(state.sliderCentsStep1);
+        audio.startVoice('user_step1', freq, { pan: 0, gain: 0.25, isUser: true });
       } else {
-        audio.stopVoice('userStep1', 0.14);
+        audio.stopVoice('user_step1', 0.12);
       }
     }
 
     function lockStep1Pitch() {
       if (state.step1Locked) return;
-      if (state.singMode && !state.micLastFreq) {
-        showMicToast('Sing your note into the microphone first — or tap 🎚️ Slide at the top!', 3200);
-        return;
+      audio.init();
+
+      const fromMic = state.inputMode === 'mic';
+      let submittedCents = state.sliderCentsStep1;
+
+      if (fromMic) {
+        if (state.micLatestCents === null) {
+          showToast('Sing a note first so the mic can hear your pitch!');
+          return;
+        }
+        submittedCents = state.micLatestCents;
+        micDetector.stopListening();
+        // Transition to slider reveal so Kathy sees where her voice landed
+        ui.step1MicControls.classList.add('hidden');
+        ui.step1SliderControls.classList.remove('hidden');
+        state.sliderCentsStep1 = clamp(submittedCents, SLIDER_MIN, SLIDER_MAX);
+        setSliderThumb(1, state.sliderCentsStep1);
       }
-      pitchDetector.stop();
+
       state.step1Locked = true;
-      el.step1SliderTrack.classList.add('disabled');
-      setStep1Audition(false);
-      triggerHaptic(18);
+      ui.step1SliderTrack.classList.add('disabled');
+      ui.lockPitchBtn.classList.add('hidden');
+      ui.replayPipeBtn.classList.add('hidden');
+      ui.goToStep2Btn.classList.remove('hidden');
 
-      const userFreq = getStep1UserFreq();
-      const targetFreq = state.currentKey.freq;
-      const centsErr = freqToCentsError(userFreq, targetFreq);
-      const absErr = Math.abs(centsErr);
-      const score = scoreFromCents(absErr);
+      const absCents = Math.abs(submittedCents);
+      const score = scoreFromCents(absCents);
+      state.currentStep1Score = score;
+      state.currentStep1Cents = submittedCents;
 
-      state.step1Score = score;
-      state.step1CentsError = centsErr;
+      // Show markers on slider
+      ui.step1TargetMarker.style.left = `${centsToPercent(0)}%`;
+      ui.step1TargetMarker.classList.remove('hidden');
+      ui.step1UserMarker.style.left = `${centsToPercent(submittedCents)}%`;
+      ui.step1UserMarker.classList.remove('hidden');
+      updateLiveCentsUI(1);
 
-      // In Sing Mode, switch to the slider view to visually reveal where Kathy's voice landed!
-      let targetVal = -state.step1OffsetCents;
-      let userVal = state.step1SliderVal;
-      if (state.singMode) {
-        el.step1MicControls.classList.add('hidden');
-        el.step1SliderControls.classList.remove('hidden');
-        el.step1SliderHint.textContent = 'Where Your Voice Landed vs. Pitch Pipe';
-        targetVal = 0;
-        userVal = Math.max(-250, Math.min(250, centsErr));
-        setStep1SliderValue(userVal);
-      }
+      // Show feedback
+      ui.step1ScoreTitle.textContent = `${score}% — ${praiseFromScore(score, absCents)}`;
+      ui.step1CentsDetail.textContent = formatCentsDetail(submittedCents);
+      ui.step1Feedback.classList.remove('hidden');
+      ui.step1Feedback.classList.add('score-celebrate');
 
-      el.step1UserMarker.style.left = `${sliderValToPct(userVal)}%`;
-      el.step1TargetMarker.style.left = `${sliderValToPct(targetVal)}%`;
-      el.step1UserMarker.classList.remove('hidden');
-      el.step1TargetMarker.classList.remove('hidden');
-      el.step1LiveCents.classList.add('hidden');
+      // Play user's note briefly, then glide to pure pitch pipe tonic if off
+      const userFreq = state.targetFreqStep1 * centsToMultiplier(submittedCents);
+      audio.startVoice('user_step1', userFreq, { pan: 0, gain: 0.25, isUser: true });
 
-      let praise = 'Nice Ear!';
-      if (absErr <= 4) {
-        praise = 'Pitch Perfect!';
-        visBloomTarget = 0.85;
-        el.gameScreen.classList.add('chord-ringing');
-        spawnCelebrationBurst(32);
-        triggerHaptic([25, 45, 35]);
-      } else if (absErr <= 12) {
-        praise = 'Spot On!';
-        visBloomTarget = 0.45;
-        spawnCelebrationBurst(18);
-      } else if (absErr <= 30) {
-        praise = 'Very Close!';
-      }
-
-      el.step1ScoreTitle.textContent = `${score}% — ${praise}`;
-      el.step1CentsDetail.textContent = `${formatCents(centsErr)} from ${state.currentKey.display}`;
-      el.step1Feedback.classList.remove('hidden');
-      el.step1Feedback.classList.add('score-celebrate');
-
-      el.replayPipeBtn.classList.add('hidden');
-      el.lockPitchBtn.classList.add('hidden');
-      el.goToStep2Btn.classList.remove('hidden');
-
-      // If off-center, smoothly slide the thumb & marker onto the true pitch pipe tonic
-      if (absErr > 5) {
-        addTimer(() => {
-          el.step1Thumb.classList.add('gliding');
-          el.step1UserMarker.style.transition = 'left 0.85s cubic-bezier(0.22, 1, 0.36, 1)';
-          el.step1Thumb.style.left = `${sliderValToPct(targetVal)}%`;
-          el.step1UserMarker.style.left = `${sliderValToPct(targetVal)}%`;
+      if (absCents <= 5) {
+        state.ringIntensity = 0.85;
+        triggerHaptic([15, 50, 25]);
+        setTimeout(() => audio.stopVoice('user_step1', 0.35), 1400);
+      } else {
+        setTimeout(() => {
+          if (state.step !== 1) return;
+          audio.updateVoiceFreq('user_step1', state.targetFreqStep1, 0.75);
+          setSliderThumb(1, 0, 'gliding');
         }, 420);
+        setTimeout(() => audio.stopVoice('user_step1', 0.35), 1900);
       }
-
-      // Brief confirmation chime on the true tonic
-      audio.playPitchPipe(targetFreq, 0.95);
     }
 
-    /* =========================================================================
-       8. STEP 2 & 3 — BARBERSHOP TAG PROGRESSION & 4-PART HARMONY TUNING
-       ========================================================================= */
+    /* ---------- STEP 2: 4-PART BARBERSHOP TAG ---------- */
     function enterStep2() {
-      clearTimers();
-      pitchDetector.stop();
-      audio.stopAll(0.16);
+      audio.stopAllVoices(0.1);
+      micDetector.stopListening();
+      clearTagTimers();
+      ui.gameScreen.classList.remove('chord-ringing');
 
       state.step = 2;
       state.step2Locked = false;
-      state.step2Sustain3 = true;
-      state.step2Auditioning = false;
-      state.step2OffsetCents = randomStartOffset(55, 165);
+      state.step2AuditionOn = state.inputMode === 'slider';
+      state.step2HoldVoicesOn = true;
 
-      el.gameScreen.classList.remove('chord-ringing');
-      el.stepBadge.textContent = `Step 2: Sing ${VOICE_PARTS[state.missingVoiceIdx]}`;
-      el.tagTitle.textContent = `${state.currentTag.name} in ${state.currentKey.display}`;
-      el.tagSubtitle.textContent = state.currentTag.subtitle;
-      el.kathyPartLabel.textContent = `Your Part: ${VOICE_PARTS[state.missingVoiceIdx]}`;
-      el.step2MicPartLabel.textContent = `Your Part: ${VOICE_PARTS[state.missingVoiceIdx]}`;
+      const tag = state.currentTag;
+      const targetStep = tag.steps[tag.steps.length - 1];
+      state.targetFreqStep2 = state.roundBaseFreq * targetStep.ratios[state.missingVoiceIdx];
 
-      el.step1Area.classList.add('hidden');
-      el.step2Area.classList.remove('hidden');
+      // Random starting offset for Slider Mode
+      const sign2 = Math.random() < 0.5 ? -1 : 1;
+      state.sliderCentsStep2 = sign2 * (55 + Math.floor(Math.random() * 110));
 
-      el.step2SliderTrack.classList.remove('disabled');
-      el.step2Thumb.classList.remove('gliding', 'gliding-fast');
-      el.step2UserMarker.style.transition = 'left 0.15s ease';
-      setStep2SliderValue(0);
-      el.step2TargetMarker.classList.add('hidden');
-      el.step2UserMarker.classList.add('hidden');
-      el.step2Feedback.classList.add('hidden');
-      el.step2Feedback.classList.remove('score-celebrate');
-      el.step2AngelBadge.classList.add('hidden');
-      el.step2GlideNote.classList.add('hidden');
+      const partName = VOICE_PARTS[state.missingVoiceIdx];
 
-      el.replayTagBtn.classList.remove('hidden');
-      el.lockChordBtn.classList.remove('hidden');
-      el.replayResolvedBtn.classList.add('hidden');
-      el.nextRoundBtn.classList.add('hidden');
+      ui.stepBadge.textContent = 'Step 2: Ring the Tag';
+      ui.step1Area.classList.add('hidden');
+      ui.step2Area.classList.remove('hidden');
 
-      renderChordPills(-1, false);
-      renderQuartetCards(false, true);
-      updateStep2TogglesUI();
-      updateInputModeUI();
-      resetMicTrackingUI(2);
+      ui.tagTitle.textContent = `${tag.name} in ${state.currentKey.display}`;
+      ui.tagSubtitle.textContent = tag.subtitle;
+      ui.kathyPartLabel.textContent = `Your Part: ${partName}`;
+      ui.step2MicPartLabel.textContent = `Sing ${partName}!`;
+      ui.visualizerCaption.textContent = `Key of ${state.currentKey.display} — ${partName}`;
 
-      // Play the full 4-part Barbershop Tag leading into the 3-voice sustain!
+      ui.holdVoicesBtn.classList.add('active-toggle');
+      ui.holdVoicesBtn.textContent = '🔊 3 Voices: ON';
+      ui.step2AuditionBtn.classList.toggle('active-toggle', state.step2AuditionOn);
+      ui.step2AuditionLabel.textContent = state.step2AuditionOn ? 'My "Ahh": ON' : 'My "Ahh": OFF';
+
+      ui.step2SliderTrack.classList.remove('disabled');
+      ui.step2TargetMarker.classList.add('hidden');
+      ui.step2UserMarker.classList.add('hidden');
+      ui.step2Feedback.classList.add('hidden');
+      ui.step2Feedback.classList.remove('score-celebrate');
+      ui.step2AngelBadge.classList.add('hidden');
+      ui.step2GlideNote.classList.add('hidden');
+
+      ui.replayTagBtn.classList.remove('hidden');
+      ui.lockChordBtn.classList.remove('hidden');
+      ui.replayResolvedBtn.classList.add('hidden');
+      ui.nextRoundBtn.classList.add('hidden');
+
+      setSliderThumb(2, state.sliderCentsStep2);
+      renderChordPills(-1);
+      renderQuartetCards(true);
+      syncModeUI();
+
       playTagProgression();
     }
 
-    function renderChordPills(activeIdx, isLocked) {
+    function renderChordPills(activeIdx) {
       const steps = state.currentTag.steps;
-      el.chordPillsRow.innerHTML = steps
+      ui.chordPillsRow.innerHTML = steps
         .map((st, idx) => {
           const isActive = idx === activeIdx;
-          const isPast = idx < activeIdx;
-          let cls = 'bg-emerald-950/70 border-emerald-500/20 text-emerald-200/60';
-          if (isLocked && st.isTarget) {
-            cls = 'bg-amber-300/30 border-amber-200 text-amber-100 shadow-[0_0_16px_rgba(248,217,142,0.45)]';
-          } else if (isActive) {
-            cls = 'bg-amber-400/25 border-amber-300 text-amber-100 scale-105';
-          } else if (isPast) {
-            cls = 'bg-emerald-800/60 border-emerald-400/35 text-emerald-100';
-          }
-          const arrow = idx < steps.length - 1 ? '<span class="text-amber-300/40 text-xs mx-0.5">→</span>' : '';
-          return `<span class="px-2.5 py-1 rounded-full border text-xs font-semibold transition-all duration-200 ${cls}">${st.label}</span>${arrow}`;
+          const isTarget = Boolean(st.isTarget);
+          const classes = isActive
+            ? 'bg-amber-400 text-emerald-950 font-bold shadow-[0_0_16px_rgba(248,217,142,0.7)] scale-105'
+            : isTarget
+            ? 'bg-amber-400/15 border border-amber-300/45 text-amber-200 font-semibold'
+            : 'bg-emerald-900/60 border border-emerald-400/20 text-emerald-200/75';
+          const arrow = idx < steps.length - 1 ? '<span class="text-amber-300/45 text-xs">→</span>' : '';
+          return `<span class="px-2.5 py-1 rounded-full text-xs transition-all duration-200 ${classes}">${st.label}</span>${arrow}`;
         })
         .join('');
     }
 
-    function renderQuartetCards(isLocked, isFullTagPlaying) {
-      el.quartetCards.innerHTML = STAGE_ORDER.map((voiceIdx) => {
+    function renderQuartetCards(isLeadIn, resolved = false) {
+      ui.quartetCards.innerHTML = STAGE_ORDER.map((voiceIdx) => {
         const name = VOICE_PARTS[voiceIdx];
         const isKathy = voiceIdx === state.missingVoiceIdx;
-
-        let cardClass = 'bg-emerald-950/60 border-emerald-400/25';
         let badge = 'Singing';
-        let badgeColor = 'text-emerald-300/80';
+        let cardCls = 'bg-emerald-950/60 border-emerald-400/25 text-emerald-100';
 
-        if (isLocked) {
-          cardClass = 'bg-amber-400/20 border-amber-300/75 shadow-[0_0_18px_rgba(232,188,98,0.28)]';
-          badge = isKathy ? '✨ Locked!' : '✨ Ringing';
-          badgeColor = 'text-amber-200';
-        } else if (isKathy && isFullTagPlaying) {
-          cardClass = 'bg-amber-400/15 border-amber-300/55';
-          badge = 'Lead-In';
-          badgeColor = 'text-amber-200';
-        } else if (isKathy) {
-          cardClass = 'bg-amber-400/20 border-amber-300 border-dashed shadow-[0_0_16px_rgba(232,188,98,0.2)]';
-          badge = 'Your Part!';
-          badgeColor = 'text-amber-200 font-bold';
+        if (isKathy) {
+          if (resolved) {
+            badge = 'RINGING ✨';
+            cardCls = 'bg-amber-400/25 border-amber-200 text-amber-100 shadow-[0_0_18px_rgba(248,217,142,0.45)]';
+          } else if (isLeadIn) {
+            badge = 'All 4 In';
+            cardCls = 'bg-amber-400/15 border-amber-300/50 text-amber-100';
+          } else {
+            badge = 'YOUR PART';
+            cardCls = 'bg-amber-400/20 border-amber-300 text-amber-200 animate-pulse';
+          }
         }
 
         return `
-          <div class="rounded-xl sm:rounded-2xl p-2 sm:p-3 border transition-all duration-300 text-center sm:text-left ${cardClass}">
-            <div class="font-serif-stage text-xs sm:text-base font-bold text-amber-100 leading-tight">${name}</div>
-            <div class="text-[9px] sm:text-[10px] uppercase tracking-wider mt-0.5 ${badgeColor}">${badge}</div>
+          <div class="rounded-2xl border p-2 sm:p-2.5 text-center transition-all ${cardCls}">
+            <div class="text-xs sm:text-sm font-bold leading-tight">${name}</div>
+            <div class="text-[9px] sm:text-[10px] uppercase tracking-wider opacity-85 mt-0.5">${badge}</div>
           </div>
         `;
       }).join('');
     }
 
     function playTagProgression() {
-      clearTimers();
-      pitchDetector.stop();
-      audio.stopAll(0.12);
-      state.tagIsPlaying = true;
-      visBloomTarget = 0.35;
-      if (state.singMode) {
-        resetMicTrackingUI(2);
-        el.step2MicStatus.textContent = 'Quartet singing the tag lead-in... get ready!';
-      }
+      audio.init();
+      clearTagTimers();
+      audio.stopAllVoices(0.08);
+      micDetector.stopListening();
 
+      state.tagPlaying = true;
       const steps = state.currentTag.steps;
       let elapsed = 0;
 
-      // Play each setup chord with all 4 voices singing together
-      steps.forEach((stepObj, sIdx) => {
-        if (stepObj.isTarget) {
-          addTimer(() => {
-            state.tagIsPlaying = false;
-            renderChordPills(sIdx, false);
-            renderQuartetCards(false, false);
-            el.visualizerCaption.textContent = `Step in on ${VOICE_PARTS[state.missingVoiceIdx]}!`;
-            visBloomTarget = 0.28;
+      ui.step2MicStatus.textContent = 'Listen to the 4-part tag lead-in...';
+      renderQuartetCards(true);
 
-            // Sustain the 3 accompaniment voices on the final target chord
-            audio.stopAll(0.14);
-            if (state.step2Sustain3) {
-              startAccompanimentVoices();
-            }
-            if (state.singMode) {
-              // Listen to Kathy's real singing voice!
-              startMicListening(2);
-            } else {
-              // Start Kathy's synth voice so she hears herself against the 3 voices
-              ensureUserStep2Voice(true);
-            }
-          }, elapsed);
-        } else {
-          addTimer(() => {
-            renderChordPills(sIdx, false);
-            renderQuartetCards(false, true);
-            el.visualizerCaption.textContent = `Quartet singing ${stepObj.label}...`;
-            const freqs = stepObj.ratios.map((r) => state.roundBaseFreq * r);
-            freqs.forEach((f, vIdx) => {
-              const id = `tagV${vIdx}`;
-              if (audio.activeVoices.has(id)) {
-                audio.glideVoiceFreq(id, f, 0.14);
+      steps.forEach((stepObj, idx) => {
+        const timer = setTimeout(() => {
+          renderChordPills(idx);
+
+          if (!stepObj.isTarget) {
+            // Lead-in chord: all 4 voices sing together!
+            stepObj.ratios.forEach((ratio, vIdx) => {
+              const freq = state.roundBaseFreq * ratio;
+              if (audio.voices.has(`q_${vIdx}`)) {
+                audio.updateVoiceFreq(`q_${vIdx}`, freq, 0.04);
               } else {
-                audio.startVoice(id, f, { gain: 0.19, pan: VOICE_PAN[vIdx], vibrato: true, attack: 0.12 });
+                audio.startVoice(`q_${vIdx}`, freq, { pan: VOICE_PAN[vIdx], gain: 0.21 });
               }
             });
-          }, elapsed);
-          elapsed += stepObj.duration;
-        }
+          } else {
+            // Final target chord: Kathy's part drops out!
+            state.tagPlaying = false;
+            renderQuartetCards(false);
+
+            stepObj.ratios.forEach((ratio, vIdx) => {
+              const freq = state.roundBaseFreq * ratio;
+              if (vIdx === state.missingVoiceIdx) {
+                audio.stopVoice(`q_${vIdx}`, 0.14);
+              } else if (state.step2HoldVoicesOn) {
+                if (audio.voices.has(`q_${vIdx}`)) {
+                  audio.updateVoiceFreq(`q_${vIdx}`, freq, 0.045);
+                } else {
+                  audio.startVoice(`q_${vIdx}`, freq, { pan: VOICE_PAN[vIdx], gain: 0.22 });
+                }
+              }
+            });
+
+            if (state.inputMode === 'slider') {
+              if (state.step2AuditionOn) {
+                const userFreq = state.targetFreqStep2 * centsToMultiplier(state.sliderCentsStep2);
+                audio.startVoice('user_step2', userFreq, {
+                  pan: VOICE_PAN[state.missingVoiceIdx],
+                  gain: 0.24,
+                  isUser: true
+                });
+              }
+            } else {
+              ui.step2MicStatus.textContent = `Your turn! Sing ${VOICE_PARTS[state.missingVoiceIdx]} ("Ahh")!`;
+              beginMicTrackingForStep(2);
+            }
+          }
+        }, elapsed);
+
+        state.tagTimers.push(timer);
+        if (!stepObj.isTarget) elapsed += stepObj.duration;
       });
     }
 
-    function startAccompanimentVoices() {
-      state.targetFreqs.forEach((f, vIdx) => {
-        if (vIdx === state.missingVoiceIdx) return;
-        audio.startVoice(`accomp${vIdx}`, f, {
-          gain: 0.20,
-          pan: VOICE_PAN[vIdx],
-          vibrato: true,
-          attack: 0.16
-        });
-      });
-    }
-
-    function stopAccompanimentVoices() {
-      [0, 1, 2, 3].forEach((vIdx) => {
-        if (vIdx !== state.missingVoiceIdx) {
-          audio.stopVoice(`accomp${vIdx}`, 0.16);
-        }
-      });
-    }
-
-    function getStep2UserFreq() {
-      if (state.singMode && state.micLastFreq) {
-        return state.micAnchorFreq || state.micLastFreq;
-      }
-      const targetFreq = state.targetFreqs[state.missingVoiceIdx];
-      return centsToFreq(targetFreq, state.step2OffsetCents + state.step2SliderVal);
-    }
-
-    function updateStep2TogglesUI() {
-      if (state.step2Sustain3) {
-        el.holdVoicesBtn.classList.add('active-toggle');
-        el.holdVoicesBtn.textContent = '🔊 3 Voices: ON';
-      } else {
-        el.holdVoicesBtn.classList.remove('active-toggle');
-        el.holdVoicesBtn.textContent = '🔇 3 Voices: OFF';
-      }
-
-      if (state.step2Auditioning) {
-        el.step2AuditionBtn.classList.add('active-toggle');
-        el.step2AuditionLabel.textContent = 'My "Ahh": ON';
-      } else {
-        el.step2AuditionBtn.classList.remove('active-toggle');
-        el.step2AuditionLabel.textContent = 'My "Ahh": OFF';
-      }
-    }
-
-    function ensureUserStep2Voice(on) {
-      state.step2Auditioning = on;
-      updateStep2TogglesUI();
+    function setStep2Audition(on) {
+      state.step2AuditionOn = on;
+      ui.step2AuditionBtn.classList.toggle('active-toggle', on);
+      ui.step2AuditionLabel.textContent = on ? 'My "Ahh": ON' : 'My "Ahh": OFF';
+      if (state.tagPlaying || state.step2Locked) return;
       if (on) {
-        audio.startVoice('userStep2', getStep2UserFreq(), {
-          gain: 0.24,
+        const userFreq = state.targetFreqStep2 * centsToMultiplier(state.sliderCentsStep2);
+        audio.startVoice('user_step2', userFreq, {
           pan: VOICE_PAN[state.missingVoiceIdx],
-          vibrato: false,
-          attack: 0.12
+          gain: 0.24,
+          isUser: true
         });
       } else {
-        audio.stopVoice('userStep2', 0.14);
+        audio.stopVoice('user_step2', 0.12);
       }
     }
 
+    function toggleHold3Voices() {
+      state.step2HoldVoicesOn = !state.step2HoldVoicesOn;
+      ui.holdVoicesBtn.classList.toggle('active-toggle', state.step2HoldVoicesOn);
+      ui.holdVoicesBtn.textContent = state.step2HoldVoicesOn ? '🔊 3 Voices: ON' : '🔇 3 Voices: OFF';
+      if (state.tagPlaying || state.step2Locked) return;
+      const targetStep = state.currentTag.steps[state.currentTag.steps.length - 1];
+      targetStep.ratios.forEach((ratio, vIdx) => {
+        if (vIdx === state.missingVoiceIdx) return;
+        if (state.step2HoldVoicesOn) {
+          audio.startVoice(`q_${vIdx}`, state.roundBaseFreq * ratio, { pan: VOICE_PAN[vIdx], gain: 0.22 });
+        } else {
+          audio.stopVoice(`q_${vIdx}`, 0.14);
+        }
+      });
+    }
+
+    /* ---------- STEP 3: LOCK, SCORE, LINGER & GLIDE INTO PURE JUST INTONATION ---------- */
     function lockStep2Chord() {
-      if (state.step2Locked) return;
-      if (state.singMode && !state.micLastFreq) {
-        showMicToast('Sing your missing part first — or switch to 🎚️ Slide at the top!', 3200);
-        return;
+      if (state.step2Locked || state.tagPlaying) return;
+      audio.init();
+
+      const fromMic = state.inputMode === 'mic';
+      let submittedCents = state.sliderCentsStep2;
+
+      if (fromMic) {
+        if (state.micLatestCents === null) {
+          showToast('Sing your harmony note first so the mic can hear you!');
+          return;
+        }
+        submittedCents = state.micLatestCents;
+        micDetector.stopListening();
+        // Transition to slider reveal so Kathy sees where her voice landed
+        ui.step2MicControls.classList.add('hidden');
+        ui.step2SliderControls.classList.remove('hidden');
+        state.sliderCentsStep2 = clamp(submittedCents, SLIDER_MIN, SLIDER_MAX);
+        setSliderThumb(2, state.sliderCentsStep2);
       }
-      clearTimers();
-      pitchDetector.stop();
+
       state.step2Locked = true;
       state.step = 3;
-      el.step2SliderTrack.classList.add('disabled');
-      el.step2LiveCents.classList.add('hidden');
-      el.step2MicLiveCents.classList.add('hidden');
-      triggerHaptic(20);
+      ui.stepBadge.textContent = 'Step 3: Ring the Chord';
+      ui.step2SliderTrack.classList.add('disabled');
+      ui.replayTagBtn.classList.add('hidden');
+      ui.lockChordBtn.classList.add('hidden');
+      ui.replayResolvedBtn.classList.remove('hidden');
+      ui.nextRoundBtn.classList.remove('hidden');
+      ui.nextRoundBtn.textContent =
+        state.roundIdx + 1 < state.totalRounds ? 'Next Round →' : 'See Director’s Scorecard 🏆';
 
-      // Make sure all 3 accompaniment voices + Kathy's submitted pitch are sounding for the reveal
-      if (!state.step2Sustain3) {
-        state.step2Sustain3 = true;
-        updateStep2TogglesUI();
-      }
-      if (!audio.activeVoices.has(`accomp${(state.missingVoiceIdx + 1) % 4}`)) {
-        startAccompanimentVoices();
-      }
-      if (!audio.activeVoices.has('userStep2')) {
-        audio.startVoice('userStep2', getStep2UserFreq(), {
-          gain: 0.24,
-          pan: VOICE_PAN[state.missingVoiceIdx],
-          vibrato: false,
-          attack: 0.12
-        });
-      }
+      const absCents = Math.abs(submittedCents);
+      const chordScore = scoreFromCents(absCents);
+      const isAngelRing = absCents <= 5;
 
-      const userFreq = getStep2UserFreq();
-      const targetFreq = state.targetFreqs[state.missingVoiceIdx];
-      const centsErr = freqToCentsError(userFreq, targetFreq);
-      const absErr = Math.abs(centsErr);
-      const score = scoreFromCents(absErr);
-
-      state.step2Score = score;
-      state.step2CentsError = centsErr;
-
-      state.history.push({
-        round: state.roundIndex,
+      // Record round result
+      state.roundResults.push({
+        round: state.roundIdx + 1,
         key: state.currentKey.display,
         tagName: state.currentTag.name,
         part: VOICE_PARTS[state.missingVoiceIdx],
-        pipeScore: state.step1Score,
-        chordScore: score,
-        chordCents: centsErr
+        pipeScore: state.currentStep1Score,
+        pipeCents: Math.round(state.currentStep1Cents),
+        chordScore,
+        chordCents: Math.round(submittedCents)
       });
-      updateRunningScore();
 
-      // In Sing Mode, reveal the slider to show where Kathy's voice landed before gliding/ringing!
-      let targetVal = -state.step2OffsetCents;
-      let userVal = state.step2SliderVal;
-      if (state.singMode) {
-        el.step2MicControls.classList.add('hidden');
-        el.step2SliderControls.classList.remove('hidden');
-        el.step2SliderHint.textContent = 'Where Your Voice Landed vs. Pure Just Intonation';
-        targetVal = 0;
-        userVal = Math.max(-250, Math.min(250, centsErr));
-        setStep2SliderValue(userVal);
-      }
+      const avgSoFar = Math.round(
+        state.roundResults.reduce((acc, r) => acc + (r.pipeScore + r.chordScore) / 2, 0) /
+          state.roundResults.length
+      );
+      ui.runningScore.textContent = `${avgSoFar}%`;
 
       // Show markers on slider
-      el.step2UserMarker.style.left = `${sliderValToPct(userVal)}%`;
-      el.step2TargetMarker.style.left = `${sliderValToPct(targetVal)}%`;
-      el.step2UserMarker.classList.remove('hidden');
-      el.step2TargetMarker.classList.remove('hidden');
+      ui.step2TargetMarker.style.left = `${centsToPercent(0)}%`;
+      ui.step2TargetMarker.classList.remove('hidden');
+      ui.step2UserMarker.style.left = `${centsToPercent(submittedCents)}%`;
+      ui.step2UserMarker.classList.remove('hidden');
+      updateLiveCentsUI(2);
 
-      let headline = 'Good Ear!';
-      if (absErr <= 3) headline = 'PITCH PERFECT!';
-      else if (absErr <= 8) headline = 'RINGING CHORD!';
-      else if (absErr <= 18) headline = 'SWEET HARMONY!';
-      else if (absErr <= 35) headline = 'SO CLOSE!';
+      // Show Score Card
+      ui.step2ScoreTitle.textContent = `${chordScore}% — ${praiseFromScore(chordScore, absCents)}`;
+      ui.step2CentsDetail.textContent = formatCentsDetail(submittedCents);
+      ui.step2Feedback.classList.remove('hidden');
+      ui.step2Feedback.classList.add('score-celebrate');
+      renderQuartetCards(false, true);
 
-      el.step2ScoreTitle.textContent = `${score}% — ${headline}`;
-      el.step2CentsDetail.textContent = `${VOICE_PARTS[state.missingVoiceIdx]}: ${formatCents(centsErr)}`;
-      el.step2Feedback.classList.remove('hidden');
-      el.step2Feedback.classList.add('score-celebrate');
-
-      el.replayTagBtn.classList.add('hidden');
-      el.lockChordBtn.classList.add('hidden');
-      el.replayResolvedBtn.classList.remove('hidden');
-      el.nextRoundBtn.classList.remove('hidden');
-      el.nextRoundBtn.textContent =
-        state.roundIndex >= state.totalRounds ? "Director's Scorecard 🏆" : 'Next Round →';
-
-      if (absErr <= 12) {
-        // Nailed it! Gently lock into exact Just Intonation and linger ~3.5s
-        audio.glideVoiceFreq('userStep2', targetFreq, 0.22);
-        el.step2Thumb.classList.add('gliding-fast');
-        el.step2Thumb.style.left = `${sliderValToPct(targetVal)}%`;
-        el.step2UserMarker.style.left = `${sliderValToPct(targetVal)}%`;
-
-        renderChordPills(state.currentTag.steps.length - 1, true);
-        renderQuartetCards(true, false);
-        el.gameScreen.classList.add('chord-ringing');
-        visBloomTarget = 1.0;
-        triggerHaptic([30, 50, 40]);
-
-        if (absErr <= 5) {
-          // Ethereal "Angel Voice" overtone shimmer + grand golden burst for ±5¢ ring!
-          el.step2AngelBadge.classList.remove('hidden');
-          audio.playAngelOvertone(state.roundBaseFreq, 3.3);
-          spawnCelebrationBurst(54);
-          el.visualizerCaption.textContent = '✨ Angel Voice Overtone Ringing! ✨';
-        } else {
-          spawnCelebrationBurst(26);
-          el.visualizerCaption.textContent = '✨ Ringing in Pure Just Intonation ✨';
+      // Ensure all 3 accompaniment voices are holding
+      const targetStep = state.currentTag.steps[state.currentTag.steps.length - 1];
+      targetStep.ratios.forEach((ratio, vIdx) => {
+        if (vIdx === state.missingVoiceIdx) return;
+        if (!audio.voices.has(`q_${vIdx}`)) {
+          audio.startVoice(`q_${vIdx}`, state.roundBaseFreq * ratio, { pan: VOICE_PAN[vIdx], gain: 0.22 });
         }
+      });
 
-        addTimer(() => {
-          audio.stopAll(0.65);
-          visBloomTarget = 0.22;
-        }, 3500);
+      // Play Kathy's submitted pitch
+      const submittedFreq = state.targetFreqStep2 * centsToMultiplier(submittedCents);
+      audio.startVoice('user_step2', submittedFreq, {
+        pan: VOICE_PAN[state.missingVoiceIdx],
+        gain: 0.25,
+        isUser: true
+      });
+
+      if (isAngelRing) {
+        ui.step2AngelBadge.classList.remove('hidden');
+        ui.step2GlideNote.classList.add('hidden');
+        ui.gameScreen.classList.add('chord-ringing');
+        state.ringIntensity = 1.0;
+        audio.playAngelOvertone(state.roundBaseFreq, 2700);
+        spawnCelebrationBurst(28);
+        triggerHaptic([18, 55, 28]);
+        const t = setTimeout(() => audio.stopAllVoices(0.55), 3200);
+        state.tagTimers.push(t);
       } else {
-        // Hold submitted note 0.8s, then smoothly glide BOTH audio & slider into Just Intonation and linger 3s
-        el.step2GlideNote.classList.remove('hidden');
-        el.visualizerCaption.textContent = 'Listening to your note...';
-
-        addTimer(() => {
-          el.visualizerCaption.textContent = 'Gliding into Pure Just Intonation...';
-          audio.glideVoiceFreq('userStep2', targetFreq, 0.85);
-          el.step2Thumb.classList.add('gliding');
-          el.step2UserMarker.style.transition = 'left 0.85s cubic-bezier(0.22, 1, 0.36, 1)';
-          el.step2Thumb.style.left = `${sliderValToPct(targetVal)}%`;
-          el.step2UserMarker.style.left = `${sliderValToPct(targetVal)}%`;
-
-          addTimer(() => {
-            renderChordPills(state.currentTag.steps.length - 1, true);
-            renderQuartetCards(true, false);
-            el.gameScreen.classList.add('chord-ringing');
-            visBloomTarget = 1.0;
-            spawnCelebrationBurst(18);
-            el.visualizerCaption.textContent = '✨ Ahh... hear it lock & ring! ✨';
-            el.step2UserMarker.style.transition = 'left 0.15s ease';
-          }, 850);
-
-          addTimer(() => {
-            audio.stopAll(0.65);
-            visBloomTarget = 0.22;
-          }, 3850);
-        }, 800);
+        ui.step2AngelBadge.classList.add('hidden');
+        ui.step2GlideNote.classList.remove('hidden');
+        // Hold submitted note briefly, then glide smoothly into pure Just Intonation
+        const t1 = setTimeout(() => {
+          audio.updateVoiceFreq('user_step2', state.targetFreqStep2, 0.85);
+          setSliderThumb(2, 0, 'gliding');
+          ui.gameScreen.classList.add('chord-ringing');
+          state.ringIntensity = 0.72;
+          if (chordScore >= 82) spawnCelebrationBurst(14);
+        }, 620);
+        const t2 = setTimeout(() => audio.stopAllVoices(0.55), 3500);
+        state.tagTimers.push(t1, t2);
       }
     }
 
     function replayResolvedChord() {
-      clearTimers();
-      audio.stopAll(0.12);
-      visBloomTarget = 1.0;
-      el.visualizerCaption.textContent = '✨ Pure Just Intonation Ring ✨';
-      state.targetFreqs.forEach((f, vIdx) => {
-        audio.startVoice(`ring${vIdx}`, f, {
-          gain: 0.21,
+      audio.init();
+      clearTagTimers();
+      audio.stopAllVoices(0.08);
+      const targetStep = state.currentTag.steps[state.currentTag.steps.length - 1];
+      targetStep.ratios.forEach((ratio, vIdx) => {
+        audio.startVoice(`q_${vIdx}`, state.roundBaseFreq * ratio, {
           pan: VOICE_PAN[vIdx],
-          vibrato: vIdx !== state.missingVoiceIdx,
-          attack: 0.18
+          gain: 0.22
         });
       });
-      audio.playAngelOvertone(state.roundBaseFreq, 2.8);
-      addTimer(() => {
-        audio.stopAll(0.55);
-        visBloomTarget = 0.22;
-      }, 2900);
+      ui.gameScreen.classList.add('chord-ringing');
+      state.ringIntensity = 0.9;
+      audio.playAngelOvertone(state.roundBaseFreq, 2200);
+      const t = setTimeout(() => audio.stopAllVoices(0.5), 2600);
+      state.tagTimers.push(t);
     }
 
-    /* =========================================================================
-       9. FINALE — DIRECTOR'S SCORECARD
-       ========================================================================= */
+    /* ---------- SCREEN 3: DIRECTOR'S SCORECARD ---------- */
     function showFinale() {
+      clearTagTimers();
+      audio.stopAllVoices(0.3);
+      micDetector.stopListening();
       showScreen('finale');
-      const total = state.history.length || 1;
-      const chordAvg = Math.round(state.history.reduce((s, r) => s + r.chordScore, 0) / total);
-      const overall = Math.round(
-        state.history.reduce((s, r) => s + (r.pipeScore + r.chordScore) / 2, 0) / total
-      );
-      const bestRing = Math.max(...state.history.map((r) => r.chordScore));
+      spawnCelebrationBurst(40);
 
-      el.finalOverall.textContent = `${overall}%`;
-      el.finalBestRing.textContent = `${bestRing}%`;
-      el.finalChordAvg.textContent = `${chordAvg}%`;
+      const chordScores = state.roundResults.map((r) => r.chordScore);
+      const overallScores = state.roundResults.map((r) => Math.round((r.pipeScore + r.chordScore) / 2));
+      const overallAvg = Math.round(overallScores.reduce((a, b) => a + b, 0) / overallScores.length);
+      const chordAvg = Math.round(chordScores.reduce((a, b) => a + b, 0) / chordScores.length);
+      const bestRing = Math.max(...chordScores);
 
-      if (overall >= 92) {
-        el.finaleRankBadge.textContent = '★ Sweet Adelines Master Director — Gold Medal ★';
-        el.finaleHeadline.textContent = 'Gold Medal Ear, Kathy!';
-        el.finaleMessage.textContent =
-          'That is pure Master Director magic — every chord rang like an Oregon Spirit Chorus championship performance!';
-      } else if (overall >= 80) {
-        el.finaleRankBadge.textContent = '★ Sweet Adelines Master Director ★';
-        el.finaleHeadline.textContent = 'Standing Ovation, Kathy!';
-        el.finaleMessage.textContent =
-          'Your ear locked those barbershop tags right into the overtones. Oregon Spirit Chorus would be beaming with pride!';
+      ui.finalOverall.textContent = `${overallAvg}%`;
+      ui.finalBestRing.textContent = `${bestRing}%`;
+      ui.finalChordAvg.textContent = `${chordAvg}%`;
+
+      if (overallAvg >= 92) {
+        ui.finaleRankBadge.textContent = '★ Sweet Adelines Master Director ★';
+        ui.finaleHeadline.textContent = 'Standing Ovation, Kathy!';
+        ui.finaleMessage.textContent =
+          'Pure gold on the risers! Your Just Intonation ear rang every chord with Oregon Spirit Chorus brilliance.';
+      } else if (overallAvg >= 78) {
+        ui.finaleRankBadge.textContent = '★ Chorus Champion Ear ★';
+        ui.finaleHeadline.textContent = 'Bravo, Kathy!';
+        ui.finaleMessage.textContent =
+          'Warm, locked harmonies and festive holiday spirit — ready to take the international stage!';
       } else {
-        el.finaleRankBadge.textContent = '★ Oregon Spirit Chorus Star ★';
-        el.finaleHeadline.textContent = 'Encore! Bravo, Kathy!';
-        el.finaleMessage.textContent =
-          'Thank you for bringing so much music and harmony to everyone around you — ready to sing another set?';
+        ui.finaleRankBadge.textContent = '★ Holiday Harmony Star ★';
+        ui.finaleHeadline.textContent = 'Merry Christmas, Kathy!';
+        ui.finaleMessage.textContent =
+          'Thanks for singing through the Christmas tag set — grab another round whenever you want to ring a few more!';
       }
 
-      el.breakdownList.innerHTML = state.history
-        .map((r) => {
-          const centsStr = Math.round(r.chordCents) === 0
-            ? '0¢'
-            : `${r.chordCents > 0 ? '+' : ''}${Math.round(r.chordCents)}¢`;
-          return `
-            <div class="flex items-center justify-between gap-2 py-1.5 border-b border-emerald-400/10 last:border-b-0">
-              <div class="truncate">
-                <span class="text-amber-200 font-semibold">R${r.round} (${r.key})</span>
-                <span class="text-emerald-100/80">• ${r.part}</span>
-                <span class="text-emerald-200/55 text-[11px] hidden sm:inline"> — ${r.tagName}</span>
-              </div>
-              <div class="shrink-0 font-mono text-xs">
-                <span class="text-amber-300 font-bold">${r.chordScore}%</span>
-                <span class="text-emerald-200/65 ml-1">(${centsStr})</span>
-              </div>
+      ui.breakdownList.innerHTML = state.roundResults
+        .map(
+          (r) => `
+          <div class="flex items-center justify-between gap-2 py-1.5 border-b border-amber-300/10 last:border-none">
+            <div>
+              <span class="text-amber-200 font-semibold">R${r.round}</span>
+              <span class="text-emerald-100/90 ml-1">${r.tagName}</span>
+              <span class="text-emerald-200/65 text-[11px] ml-1">(${r.key} • ${r.part})</span>
             </div>
-          `;
-        })
+            <div class="font-mono text-amber-200 font-bold shrink-0">
+              ${r.chordScore}% <span class="text-[10px] text-emerald-200/70">(${r.chordCents > 0 ? '+' : ''}${r.chordCents}¢)</span>
+            </div>
+          </div>
+        `
+        )
         .join('');
 
-      // Play a celebratory ringing B♭ Barbershop 7th chord on the scorecard
-      const base = 233.08;
-      [1, 5 / 4, 3 / 2, 7 / 4].forEach((r, idx) => {
-        audio.startVoice(`finale${idx}`, base * r, {
-          gain: 0.19,
-          pan: VOICE_PAN[idx],
-          vibrato: true,
-          attack: 0.25
-        });
-      });
-      audio.playAngelOvertone(base, 2.8);
-      spawnCelebrationBurst(65);
-      addTimer(() => audio.stopAll(0.75), 2900);
+      // Play a festive celebratory ringing chord
+      audio.playTestChord();
     }
 
     /* =========================================================================
-       10. EVENT LISTENERS & CONTROLS
+       11. EVENT LISTENERS & INITIALIZATION
        ========================================================================= */
-    el.homeBtn.addEventListener('click', () => showScreen('title'));
-    el.backHomeBtn.addEventListener('click', () => showScreen('title'));
-    el.startGameBtn.addEventListener('click', () => {
-      state.singMode = false;
-      updateInputModeUI();
-      startNewGame();
-    });
-    el.startSingBtn.addEventListener('click', async () => {
-      const ok = await setSingMode(true);
-      if (ok) {
-        showMicToast('🎤 Mic Ready! Hold a steady "Ahh" to lock — headphones give the cleanest ring!', 4800);
-      }
-      startNewGame();
-    });
-    el.playAgainBtn.addEventListener('click', startNewGame);
+    function bindEvents() {
+      window.addEventListener('resize', resizeCanvases);
 
-    el.inputModeBtn.addEventListener('click', async () => {
-      triggerHaptic(10);
-      const next = !state.singMode;
-      const ok = await setSingMode(next);
-      if (next && ok) {
-        showMicToast('🎤 Switched to Sing Mode! Sing close to the phone or use headphones.', 3500);
-      }
-    });
-
-    el.earModeBtn.addEventListener('click', () => {
-      state.earMode = !state.earMode;
-      triggerHaptic(10);
-      updateEarModeUI();
-    });
-
-    el.muteBtn.addEventListener('click', () => {
-      audio.init();
-      const muted = !audio.isMuted;
-      audio.setMuted(muted);
-      el.volIconOn.classList.toggle('hidden', muted);
-      el.volIconOff.classList.toggle('hidden', !muted);
-    });
-
-    el.volumeSlider.addEventListener('input', (e) => {
-      audio.init();
-      const v = parseFloat(e.target.value);
-      audio.setVolume(v);
-      if (v > 0 && audio.isMuted) {
-        audio.setMuted(false);
-        el.volIconOn.classList.remove('hidden');
-        el.volIconOff.classList.add('hidden');
-      }
-    });
-
-    // Test Sound button on Welcome Screen: rings a pure 4:5:6:7 B♭ Barbershop 7th
-    el.testSoundBtn.addEventListener('click', () => {
-      clearTimers();
-      audio.stopAll(0.1);
-      el.testSoundLabel.textContent = 'Ringing B♭7...';
-      const base = 233.08;
-      [1, 5 / 4, 3 / 2, 7 / 4].forEach((r, idx) => {
-        audio.startVoice(`test${idx}`, base * r, {
-          gain: 0.21,
-          pan: VOICE_PAN[idx],
-          vibrato: true,
-          attack: 0.18
-        });
+      ui.homeBtn.addEventListener('click', () => {
+        clearTagTimers();
+        audio.stopAllVoices(0.15);
+        micDetector.stopListening();
+        showScreen('title');
       });
-      audio.playAngelOvertone(base, 2.2);
-      addTimer(() => {
-        audio.stopAll(0.5);
-        el.testSoundLabel.textContent = 'Test Sound';
-      }, 2200);
-    });
 
-    // Step 1 Controls
-    el.blowPipeBtn.addEventListener('click', triggerPitchPipe);
-    el.replayPipeBtn.addEventListener('click', triggerPitchPipe);
+      ui.backHomeBtn.addEventListener('click', () => {
+        clearTagTimers();
+        audio.stopAllVoices(0.15);
+        showScreen('title');
+      });
 
-    el.step1AuditionBtn.addEventListener('click', () => {
-      if (state.step1Locked) return;
-      setStep1Audition(!state.step1Auditioning);
-    });
+      ui.earModeBtn.addEventListener('click', () => {
+        state.earMode = !state.earMode;
+        syncModeUI();
+      });
 
-    bindPointerSlider(
-      el.step1SliderTrack,
-      (val) => {
-        setStep1SliderValue(val);
-        if (!state.step1Auditioning) setStep1Audition(true);
-        audio.setVoiceFreq('userStep1', getStep1UserFreq());
-      },
-      () => state.step1Locked
-    );
+      ui.inputModeBtn.addEventListener('click', () => {
+        switchInputMode(state.inputMode === 'mic' ? 'slider' : 'mic');
+      });
 
-    el.lockPitchBtn.addEventListener('click', lockStep1Pitch);
-    el.goToStep2Btn.addEventListener('click', enterStep2);
+      ui.muteBtn.addEventListener('click', () => {
+        const nextMuted = !audio.muted;
+        audio.setMuted(nextMuted);
+        ui.volIconOn.classList.toggle('hidden', nextMuted);
+        ui.volIconOff.classList.toggle('hidden', !nextMuted);
+      });
 
-    // Step 2 & 3 Controls
-    el.replayTagBtn.addEventListener('click', () => {
-      if (state.step2Locked) return;
-      playTagProgression();
-    });
-
-    el.holdVoicesBtn.addEventListener('click', () => {
-      if (state.step2Locked) return;
-      state.step2Sustain3 = !state.step2Sustain3;
-      updateStep2TogglesUI();
-      if (state.step2Sustain3) startAccompanimentVoices();
-      else stopAccompanimentVoices();
-    });
-
-    el.step2AuditionBtn.addEventListener('click', () => {
-      if (state.step2Locked) return;
-      ensureUserStep2Voice(!state.step2Auditioning);
-    });
-
-    bindPointerSlider(
-      el.step2SliderTrack,
-      (val) => {
-        setStep2SliderValue(val);
-        if (!state.step2Auditioning) {
-          ensureUserStep2Voice(true);
-        } else {
-          audio.setVoiceFreq('userStep2', getStep2UserFreq());
+      ui.volumeSlider.addEventListener('input', (e) => {
+        audio.setVolume(parseFloat(e.target.value));
+        if (audio.muted && parseFloat(e.target.value) > 0) {
+          audio.setMuted(false);
+          ui.volIconOn.classList.remove('hidden');
+          ui.volIconOff.classList.add('hidden');
         }
-      },
-      () => state.step2Locked
-    );
+      });
 
-    el.lockChordBtn.addEventListener('click', lockStep2Chord);
-    el.replayResolvedBtn.addEventListener('click', replayResolvedChord);
-    el.nextRoundBtn.addEventListener('click', () => {
-      if (state.roundIndex >= state.totalRounds) showFinale();
-      else startRound();
-    });
+      ui.testSoundBtn.addEventListener('click', () => {
+        ui.testSoundLabel.textContent = 'Ringing...';
+        audio.playTestChord();
+        spawnCelebrationBurst(14);
+        setTimeout(() => {
+          ui.testSoundLabel.textContent = 'Test Sound';
+        }, 1850);
+      });
 
-    // Fine-Tune Nudge Buttons with Press-and-Hold Auto-Repeat
-    function applyNudge(step, delta) {
-      if (step === 1 && !state.step1Locked) {
-        setStep1SliderValue(state.step1SliderVal + delta);
-        if (!state.step1Auditioning) setStep1Audition(true);
-        audio.setVoiceFreq('userStep1', getStep1UserFreq());
-        triggerHaptic(6);
-      } else if (step === 2 && !state.step2Locked) {
-        setStep2SliderValue(state.step2SliderVal + delta);
-        if (!state.step2Auditioning) ensureUserStep2Voice(true);
-        else audio.setVoiceFreq('userStep2', getStep2UserFreq());
-        triggerHaptic(6);
-      }
+      ui.startSingBtn.addEventListener('click', async () => {
+        await switchInputMode('mic');
+        startNewSet();
+      });
+
+      ui.startGameBtn.addEventListener('click', () => {
+        state.inputMode = 'slider';
+        syncModeUI();
+        startNewSet();
+      });
+
+      ui.playAgainBtn.addEventListener('click', startNewSet);
+
+      // Step 1 controls
+      ui.blowPipeBtn.addEventListener('click', blowPitchPipe);
+      ui.replayPipeBtn.addEventListener('click', blowPitchPipe);
+      ui.step1AuditionBtn.addEventListener('click', () => {
+        if (!state.step1Locked) setStep1Audition(!state.step1AuditionOn);
+      });
+      ui.lockPitchBtn.addEventListener('click', lockStep1Pitch);
+      ui.goToStep2Btn.addEventListener('click', enterStep2);
+
+      // Step 2 & 3 controls
+      ui.holdVoicesBtn.addEventListener('click', toggleHold3Voices);
+      ui.step2AuditionBtn.addEventListener('click', () => {
+        if (!state.step2Locked) setStep2Audition(!state.step2AuditionOn);
+      });
+      ui.replayTagBtn.addEventListener('click', playTagProgression);
+      ui.lockChordBtn.addEventListener('click', lockStep2Chord);
+      ui.replayResolvedBtn.addEventListener('click', replayResolvedChord);
+      ui.nextRoundBtn.addEventListener('click', () => {
+        state.roundIdx++;
+        if (state.roundIdx < state.totalRounds) {
+          startRound();
+        } else {
+          showFinale();
+        }
+      });
+
+      bindCustomSlider(ui.step1SliderTrack, 1);
+      bindCustomSlider(ui.step2SliderTrack, 2);
+      bindNudgeButtons();
     }
 
-    document.querySelectorAll('.nudge-btn').forEach((btn) => {
-      const step = parseInt(btn.dataset.step, 10);
-      const delta = parseFloat(btn.dataset.nudge);
-      let holdTimeout = null;
-      let holdInterval = null;
-
-      const stopHold = () => {
-        clearTimeout(holdTimeout);
-        clearInterval(holdInterval);
-      };
-
-      btn.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        applyNudge(step, delta);
-        holdTimeout = setTimeout(() => {
-          holdInterval = setInterval(() => applyNudge(step, delta), 75);
-        }, 320);
-      });
-      btn.addEventListener('pointerup', stopHold);
-      btn.addEventListener('pointerleave', stopHold);
-      btn.addEventListener('pointercancel', stopHold);
-    });
-
-    // Keyboard Left/Right Arrow Fine Tuning
-    window.addEventListener('keydown', (e) => {
-      if (el.gameScreen.classList.contains('hidden')) return;
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      const delta = (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 5 : 1);
-
-      if (state.step === 1 && !state.step1Locked) {
-        e.preventDefault();
-        applyNudge(1, delta);
-      } else if (state.step === 2 && !state.step2Locked) {
-        e.preventDefault();
-        applyNudge(2, delta);
-      }
-    });
-
-    // Window resize & initialization
-    window.addEventListener('resize', () => {
-      resizeStarfield();
-      resizeVisualizer();
-    });
-
     window.onload = function () {
-      resizeStarfield();
-      resizeVisualizer();
-      requestAnimationFrame(animateLoop);
+      resizeCanvases();
+      initBackgroundParticles();
+      bindEvents();
+      syncModeUI();
+      requestAnimationFrame(animateVisuals);
     };
   </script>
 </body>
