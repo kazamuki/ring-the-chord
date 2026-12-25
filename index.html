@@ -1,0 +1,2750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Ring the Chord — Christmas Edition for Kathy</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-deep: #071916;
+      --bg-mid: #0d2e28;
+      --gold: #e8bc62;
+      --gold-bright: #f8d98e;
+      --ivory: #fbf6eb;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: var(--ivory);
+      background: radial-gradient(circle at 50% 12%, #15473e 0%, #0d2e28 48%, #071916 100%);
+      overflow-x: hidden;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .font-serif-stage {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    #starfieldCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .stage-card {
+      background: linear-gradient(165deg, rgba(16, 56, 49, 0.88) 0%, rgba(8, 30, 26, 0.94) 100%);
+      border: 1px solid rgba(232, 188, 98, 0.28);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(248, 217, 142, 0.14);
+      backdrop-filter: blur(12px);
+    }
+
+    /* Gold Stage Button */
+    .btn-gold {
+      background: linear-gradient(135deg, #f5d280 0%, #d9a342 55%, #b97f21 100%);
+      color: #0b241f;
+      font-weight: 700;
+      border: 1px solid rgba(255, 244, 212, 0.65);
+      box-shadow: 0 8px 24px rgba(217, 163, 66, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      transition: transform 0.14s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+    .btn-gold:hover {
+      filter: brightness(1.06);
+      box-shadow: 0 10px 28px rgba(232, 188, 98, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+    .btn-gold:active {
+      transform: scale(0.97);
+    }
+
+    /* Velvet Secondary Button */
+    .btn-velvet {
+      background: rgba(13, 46, 40, 0.82);
+      color: #f6ead2;
+      border: 1px solid rgba(232, 188, 98, 0.34);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    }
+    .btn-velvet:hover {
+      background: rgba(21, 68, 59, 0.92);
+      border-color: rgba(248, 217, 142, 0.58);
+    }
+    .btn-velvet:active {
+      transform: scale(0.96);
+    }
+    .btn-velvet.active-toggle {
+      background: rgba(232, 188, 98, 0.2);
+      border-color: rgba(248, 217, 142, 0.78);
+      color: #fde8b4;
+      box-shadow: 0 0 16px rgba(232, 188, 98, 0.22);
+    }
+
+    /* Pitch Pipe Ring */
+    .pitch-pipe-ring {
+      background: radial-gradient(circle at 32% 28%, #346f63 0%, #123d35 58%, #09221d 100%);
+      border: 3px solid rgba(232, 188, 98, 0.75);
+      box-shadow: 0 0 28px rgba(232, 188, 98, 0.28), inset 0 0 18px rgba(0, 0, 0, 0.55);
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+    .pitch-pipe-ring:active,
+    .pitch-pipe-ring.blowing {
+      transform: scale(0.96);
+      box-shadow: 0 0 38px rgba(248, 217, 142, 0.65), inset 0 0 12px rgba(248, 217, 142, 0.25);
+    }
+
+    /* Tuning Slider — Mobile Touch Optimized (Pointer Events) */
+    .tuning-slider-wrap {
+      position: relative;
+      padding: 10px 0 12px;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .custom-slider-track {
+      position: relative;
+      width: 100%;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .custom-slider-rail {
+      position: relative;
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(10, 38, 34, 0.95) 0%, rgba(24, 72, 63, 0.95) 50%, rgba(10, 38, 34, 0.95) 100%);
+      border: 1px solid rgba(232, 188, 98, 0.42);
+      overflow: hidden;
+    }
+
+    .custom-slider-ticks {
+      position: absolute;
+      inset: 0;
+      background-image: repeating-linear-gradient(
+        90deg,
+        transparent 0%,
+        transparent 9.5%,
+        rgba(248, 217, 142, 0.22) 9.5%,
+        rgba(248, 217, 142, 0.22) 10%
+      );
+      pointer-events: none;
+    }
+
+    .custom-slider-thumb {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle at 35% 30%, #fff8e4 0%, #f1c468 55%, #b97f21 100%);
+      border: 2.5px solid #fff9eb;
+      box-shadow: 0 0 20px rgba(232, 188, 98, 0.7), 0 4px 12px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+      z-index: 3;
+      transition: transform 0.1s ease, box-shadow 0.15s ease;
+    }
+
+    .custom-slider-track.dragging .custom-slider-thumb {
+      transform: translate(-50%, -50%) scale(1.12);
+      box-shadow: 0 0 30px rgba(248, 217, 142, 0.95), 0 4px 14px rgba(0, 0, 0, 0.65);
+    }
+
+    .custom-slider-track.disabled {
+      opacity: 0.65;
+      pointer-events: none;
+    }
+
+    .slider-marker {
+      position: absolute;
+      top: 9px;
+      width: 4px;
+      height: 34px;
+      border-radius: 99px;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 4;
+      transition: left 0.15s ease;
+    }
+    .marker-target {
+      background: #4ade80;
+      box-shadow: 0 0 12px rgba(74, 222, 128, 0.9);
+    }
+    .marker-user {
+      background: #fbbf24;
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.9);
+    }
+
+    /* Visualizer */
+    .visualizer-box {
+      position: relative;
+      width: 100%;
+      height: 82px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: radial-gradient(ellipse at center, rgba(18, 62, 54, 0.78) 0%, rgba(7, 25, 22, 0.92) 100%);
+      border: 1px solid rgba(232, 188, 98, 0.24);
+    }
+    @media (min-width: 640px) {
+      .visualizer-box {
+        height: 104px;
+      }
+    }
+    #visualizerCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.35s ease-out both;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Vocal Sing Mode UI */
+    .mic-orb {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 35% 30%, rgba(248, 217, 142, 0.28) 0%, rgba(13, 46, 40, 0.92) 70%);
+      border: 2px solid rgba(232, 188, 98, 0.55);
+      box-shadow: 0 0 18px rgba(232, 188, 98, 0.22);
+      transition: transform 0.1s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .mic-orb.singing {
+      border-color: #fde68a;
+      box-shadow: 0 0 32px rgba(248, 217, 142, 0.7);
+    }
+    .mic-meter-bar {
+      position: relative;
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(10, 38, 34, 0.95) 0%, rgba(24, 72, 63, 0.95) 50%, rgba(10, 38, 34, 0.95) 100%);
+      border: 1px solid rgba(232, 188, 98, 0.38);
+    }
+    .mic-meter-center {
+      position: absolute;
+      left: 50%;
+      top: -3px;
+      width: 2px;
+      height: 16px;
+      background: rgba(74, 222, 128, 0.75);
+      transform: translateX(-50%);
+    }
+    .mic-meter-needle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fde68a;
+      border: 2px solid #fffbeb;
+      box-shadow: 0 0 12px rgba(248, 217, 142, 0.9);
+      transform: translate(-50%, -50%);
+      transition: left 0.08s linear;
+    }
+  </style>
+</head>
+<body>
+  <!-- Floating Starlight & Gold Dust Canvas -->
+  <canvas id="starfieldCanvas"></canvas>
+
+  <div class="relative z-10 min-h-[100dvh] flex flex-col items-center px-2.5 sm:px-6 py-2.5 sm:py-5">
+
+    <!-- Top Header Bar -->
+    <header class="w-full max-w-2xl flex flex-wrap items-center justify-between gap-2 mb-2.5 sm:mb-5">
+      <button id="homeBtn" class="flex items-center gap-2 text-left group focus:outline-none shrink-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center bg-amber-400/15 border border-amber-300/45 text-amber-300 group-hover:bg-amber-400/25 transition">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+          </svg>
+        </div>
+        <div>
+          <div class="font-serif-stage text-sm sm:text-lg leading-tight text-amber-200 tracking-wide">Ring the Chord</div>
+          <div class="text-[10px] sm:text-[11px] text-emerald-200/75 tracking-wider uppercase">Oregon Spirit Chorus</div>
+        </div>
+      </button>
+
+      <!-- Right Controls: Input Mode + Ear Mode Toggle + Volume -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="inputModeBtn" class="btn-velvet px-2.5 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold tracking-wide whitespace-nowrap" title="Switch between Slider Mode and Microphone Sing Mode">
+          🎚️ Slide
+        </button>
+
+        <button id="earModeBtn" class="btn-velvet active-toggle px-2.5 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold tracking-wide whitespace-nowrap" title="Toggle Director's Ear Mode vs Tuner Assist">
+          👂 Ear Mode
+        </button>
+
+        <div class="flex items-center gap-1.5 bg-emerald-950/75 border border-amber-300/25 rounded-full px-2.5 py-1">
+          <button id="muteBtn" class="text-amber-200 hover:text-amber-100 p-1 focus:outline-none" title="Mute / Unmute" aria-label="Mute or Unmute">
+            <svg id="volIconOn" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            </svg>
+            <svg id="volIconOff" class="w-4 h-4 hidden text-rose-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+            </svg>
+          </button>
+          <input id="volumeSlider" type="range" min="0" max="1" step="0.02" value="0.82"
+            class="w-12 sm:w-20 accent-amber-300 cursor-pointer h-1.5 rounded-lg" aria-label="Master Volume" />
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Stage Container -->
+    <main class="w-full max-w-2xl flex-1 flex flex-col justify-center">
+
+      <!-- ==================== SCREEN 1: WELCOME SCREEN ==================== -->
+      <section id="titleScreen" class="stage-card rounded-3xl p-5 sm:p-10 text-center fade-in">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-400/15 border border-amber-300/35 text-amber-200 text-[11px] sm:text-xs font-medium tracking-wider uppercase mb-4">
+          <span>✦</span>
+          <span>Master Director Edition • Oregon Spirit Chorus</span>
+          <span>✦</span>
+        </div>
+
+        <h1 class="font-serif-stage text-3xl sm:text-5xl font-bold text-amber-100 mb-2 tracking-tight">
+          Merry Christmas, Kathy!
+        </h1>
+        <p class="text-xs sm:text-sm uppercase tracking-widest text-emerald-200/80 font-medium mb-3">
+          Made with love by Ken
+        </p>
+        <p class="font-serif-stage italic text-base sm:text-xl text-amber-300/90 mb-4">
+          Ring the Chord — Sweet Adelines Tag &amp; Harmony Challenge
+        </p>
+
+        <p class="text-xs sm:text-base text-emerald-100/85 max-w-lg mx-auto leading-relaxed mb-6">
+          Blow the pitch pipe to set the key, listen as the quartet sings a classic or holiday barbershop tag in warm
+          <span class="text-amber-200 font-semibold">SSAA "Ahh" harmony</span>, and slide your missing voice into pure
+          <span class="text-amber-200 font-semibold">Just Intonation</span> until the overtones lock and ring!
+        </p>
+
+        <!-- Primary Action Buttons -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mb-4">
+          <button id="startSingBtn" class="btn-gold w-full sm:w-auto px-7 py-4 rounded-2xl text-base tracking-wide">
+            🎤 Sing with Mic (5 Rounds)
+          </button>
+          <button id="startGameBtn" class="btn-velvet w-full sm:w-auto px-6 py-3.5 rounded-2xl text-sm sm:text-base font-semibold">
+            🎚️ Play with Slider
+          </button>
+          <button id="testSoundBtn" class="btn-velvet w-full sm:w-auto px-5 py-3.5 rounded-2xl text-sm font-medium flex items-center justify-center gap-2">
+            <span>🔔</span>
+            <span id="testSoundLabel">Test Sound</span>
+          </button>
+        </div>
+
+        <p class="text-xs text-emerald-200/65 max-w-md mx-auto">
+          In <strong class="text-amber-200/90">Sing Mode</strong>, Kathy sings her part out loud (works great close to the phone or with headphones) — and you can switch to Slider Mode anytime!
+        </p>
+      </section>
+
+      <!-- In-App Microphone Status Banner (replaces alert()) -->
+      <div id="micToast" class="hidden w-full mb-3 px-4 py-2.5 rounded-2xl bg-amber-400/15 border border-amber-300/45 text-amber-100 text-xs sm:text-sm text-center fade-in">
+        <span id="micToastText"></span>
+      </div>
+
+      <!-- ==================== SCREEN 2: GAMEPLAY SCREEN ==================== -->
+      <section id="gameScreen" class="hidden stage-card rounded-3xl p-3.5 sm:p-6 fade-in">
+
+        <!-- Round & Progress Header -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-amber-300/15">
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <span id="roundBadge" class="px-2.5 py-1 rounded-full bg-amber-400/15 border border-amber-300/35 text-amber-200 text-[11px] sm:text-xs font-semibold uppercase tracking-wider">
+              Round 1 of 5
+            </span>
+            <span id="stepBadge" class="px-2.5 py-1 rounded-full bg-emerald-900/75 border border-emerald-400/30 text-emerald-100 text-[11px] sm:text-xs font-medium">
+              Step 1: Pitch Pipe
+            </span>
+          </div>
+          <div class="text-right">
+            <span class="text-[11px] text-emerald-200/70 uppercase tracking-wider mr-1">Set Avg:</span>
+            <span id="runningScore" class="text-sm font-bold text-amber-300">—</span>
+          </div>
+        </div>
+
+        <!-- Live Harmonic Visualizer -->
+        <div class="visualizer-box mb-3">
+          <canvas id="visualizerCanvas"></canvas>
+          <div id="visualizerCaption" class="absolute bottom-1.5 right-2.5 text-[10px] sm:text-[11px] uppercase tracking-widest text-amber-200/80 font-medium pointer-events-none">
+            Listening...
+          </div>
+        </div>
+
+        <!-- ========== STEP 1: BLOW THE PITCH PIPE ========== -->
+        <div id="step1Area" class="space-y-3">
+          <div class="flex items-center justify-between gap-3 bg-emerald-950/50 border border-amber-300/20 rounded-2xl p-3 sm:p-4">
+            <div class="flex items-center gap-3">
+              <button id="blowPipeBtn" class="pitch-pipe-ring min-w-[72px] min-h-[72px] sm:min-w-[82px] sm:min-h-[82px] rounded-full flex flex-col items-center justify-center cursor-pointer focus:outline-none shrink-0" title="Tap to blow pitch pipe">
+                <span class="text-[9px] uppercase tracking-widest text-amber-200/80">Key of</span>
+                <span id="pipeKeyLabel" class="font-serif-stage text-2xl sm:text-3xl font-bold text-amber-100 leading-none my-0.5">B♭</span>
+                <span class="text-[9px] text-emerald-200/80">Tap</span>
+              </button>
+              <div class="text-left">
+                <h2 class="font-serif-stage text-lg sm:text-2xl text-amber-100 leading-tight">Blow the Pitch Pipe</h2>
+                <p class="text-xs text-emerald-100/80 mt-0.5">
+                  Slide to match the tonic note by ear, then lock it in.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 1 Tuning Slider -->
+          <div id="step1SliderControls" class="bg-emerald-950/35 border border-amber-300/15 rounded-2xl p-3 sm:p-4">
+            <div class="flex items-center justify-between gap-2 mb-0.5">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] uppercase tracking-wider text-emerald-200/85 font-semibold">Your Pitch</span>
+                <span id="step1LiveCents" class="hidden px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-mono font-bold">0¢</span>
+              </div>
+              <button id="step1AuditionBtn" class="btn-velvet px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5">
+                <span>🎤</span>
+                <span id="step1AuditionLabel">Hear Voice: OFF</span>
+              </button>
+            </div>
+
+            <div class="tuning-slider-wrap">
+              <div class="flex justify-between text-[11px] text-emerald-200/65 mb-0.5 px-1">
+                <span>♭ Flat</span>
+                <span id="step1SliderHint">Tune by Ear</span>
+                <span>Sharp ♯</span>
+              </div>
+              <div id="step1SliderTrack" class="custom-slider-track" role="slider" aria-label="Pitch Pipe Tuning Slider" aria-valuemin="-250" aria-valuemax="250" aria-valuenow="0">
+                <div class="custom-slider-rail">
+                  <div class="custom-slider-ticks"></div>
+                </div>
+                <div id="step1Thumb" class="custom-slider-thumb"></div>
+                <div id="step1TargetMarker" class="slider-marker marker-target hidden" title="Pitch Pipe Target"></div>
+                <div id="step1UserMarker" class="slider-marker marker-user hidden" title="Your Pitch"></div>
+              </div>
+            </div>
+
+            <!-- Thumb-Friendly Press-and-Hold Fine-Tune Buttons -->
+            <div class="grid grid-cols-4 gap-2 mt-1">
+              <button data-step="1" data-nudge="-5" class="nudge-btn btn-velvet min-h-[48px] rounded-xl text-xs sm:text-sm font-mono font-semibold">-5¢</button>
+              <button data-step="1" data-nudge="-1" class="nudge-btn btn-velvet min-h-[48px] rounded-xl text-sm font-mono font-bold text-amber-200">-1¢</button>
+              <button data-step="1" data-nudge="1" class="nudge-btn btn-velvet min-h-[48px] rounded-xl text-sm font-mono font-bold text-amber-200">+1¢</button>
+              <button data-step="1" data-nudge="5" class="nudge-btn btn-velvet min-h-[48px] rounded-xl text-xs sm:text-sm font-mono font-semibold">+5¢</button>
+            </div>
+          </div>
+
+          <!-- Step 1 Vocal Sing Mode Controls -->
+          <div id="step1MicControls" class="hidden bg-emerald-950/35 border border-amber-300/25 rounded-2xl p-4 text-center space-y-3">
+            <div class="flex items-center justify-center gap-4">
+              <div id="step1MicOrb" class="mic-orb shrink-0">
+                <span class="text-2xl">🎤</span>
+              </div>
+              <div class="text-left flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="step1MicStatus" class="font-serif-stage text-base sm:text-lg text-amber-100 font-semibold">
+                    Sing the Pitch Pipe Note
+                  </span>
+                  <span id="step1MicLiveCents" class="hidden px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-mono font-bold">0¢</span>
+                </div>
+                <p id="step1MicHint" class="text-xs text-emerald-200/80 mt-0.5">
+                  Hold a steady "Ahh" to lock automatically, or tap Lock In.
+                </p>
+              </div>
+            </div>
+
+            <!-- Live Tuner Bar (visible in Tuner Assist mode) -->
+            <div id="step1MicTunerWrap" class="hidden px-1">
+              <div class="flex justify-between text-[10px] text-emerald-200/65 mb-1">
+                <span>♭ Flat</span>
+                <span>0¢</span>
+                <span>Sharp ♯</span>
+              </div>
+              <div class="mic-meter-bar">
+                <div class="mic-meter-center"></div>
+                <div id="step1MicNeedle" class="mic-meter-needle"></div>
+              </div>
+            </div>
+
+            <!-- Steady Hold Auto-Lock Progress Bar -->
+            <div>
+              <div class="flex justify-between text-[10px] uppercase tracking-wider text-amber-200/75 mb-1">
+                <span>Steady Pitch Lock</span>
+                <span id="step1HoldPct">0%</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-emerald-950/90 border border-amber-300/25 overflow-hidden">
+                <div id="step1HoldFill" class="h-full w-0 rounded-full bg-gradient-to-r from-amber-400 via-amber-200 to-emerald-300 transition-all duration-75"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 1 Feedback -->
+          <div id="step1Feedback" class="hidden rounded-2xl p-3.5 border border-amber-300/35 bg-amber-400/12 text-center space-y-0.5 fade-in">
+            <div id="step1ScoreTitle" class="font-serif-stage text-xl sm:text-2xl text-amber-200 font-bold">100% — Pitch Perfect!</div>
+            <div id="step1CentsDetail" class="text-xs sm:text-sm text-emerald-100/90">0¢ Dead Center!</div>
+          </div>
+
+          <!-- Step 1 Prominent Bottom Action Buttons -->
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button id="replayPipeBtn" class="btn-velvet min-h-[52px] px-4 rounded-2xl text-sm font-semibold">
+              🌬️ Blow Pitch Pipe
+            </button>
+            <button id="lockPitchBtn" class="btn-gold min-h-[52px] px-4 rounded-2xl text-sm sm:text-base">
+              ✓ Lock In Note
+            </button>
+            <button id="goToStep2Btn" class="hidden col-span-2 btn-gold min-h-[54px] px-8 rounded-2xl text-base">
+              Sing the Tag →
+            </button>
+          </div>
+        </div>
+
+        <!-- ========== STEP 2 & 3: SING THE TAG & RING THE CHORD ========== -->
+        <div id="step2Area" class="hidden space-y-2.5 sm:space-y-3.5">
+
+          <!-- Tag Title -->
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 id="tagTitle" class="font-serif-stage text-xl sm:text-2xl text-amber-100 leading-tight">
+                Classic Barbershop 7th Tag in B♭
+              </h2>
+              <p id="tagSubtitle" class="text-[11px] sm:text-xs text-amber-300/85 mt-0.5">
+                All 4 voices sing the lead-in — your part drops out on the final chord!
+              </p>
+            </div>
+            <button id="holdVoicesBtn" class="btn-velvet active-toggle px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold shrink-0">
+              🔊 3 Voices: ON
+            </button>
+          </div>
+
+          <!-- Visual Chord Progression Pills -->
+          <div id="chordPillsRow" class="flex flex-wrap items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-2xl bg-emerald-950/45 border border-amber-300/15">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Quartet Visual (Tenor, Lead, Baritone, Bass) -->
+          <div id="quartetCards" class="grid grid-cols-4 gap-1.5 sm:gap-2.5">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Step 2 Tuning Slider -->
+          <div id="step2SliderControls" class="bg-emerald-950/35 border border-amber-300/15 rounded-2xl p-3 sm:p-4">
+            <div class="flex items-center justify-between gap-2 mb-0.5">
+              <div class="flex items-center gap-2">
+                <span id="kathyPartLabel" class="text-xs uppercase tracking-wider text-amber-200 font-semibold">
+                  Your Part: Baritone
+                </span>
+                <span id="step2LiveCents" class="hidden px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-mono font-bold">0¢</span>
+              </div>
+              <button id="step2AuditionBtn" class="btn-velvet active-toggle px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1">
+                <span>🎤</span>
+                <span id="step2AuditionLabel">My "Ahh": ON</span>
+              </button>
+            </div>
+
+            <div class="tuning-slider-wrap">
+              <div class="flex justify-between text-[11px] text-emerald-200/65 mb-0.5 px-1">
+                <span>♭ Flat</span>
+                <span id="step2SliderHint">Listen for beating to vanish</span>
+                <span>Sharp ♯</span>
+              </div>
+              <div id="step2SliderTrack" class="custom-slider-track" role="slider" aria-label="Chord Harmony Tuning Slider" aria-valuemin="-250" aria-valuemax="250" aria-valuenow="0">
+                <div class="custom-slider-rail">
+                  <div class="custom-slider-ticks"></div>
+                </div>
+                <div id="step2Thumb" class="custom-slider-thumb"></div>
+                <div id="step2TargetMarker" class="slider-marker marker-target hidden" title="Pure Just Intonation Target"></div>
+                <div id="step2UserMarker" class="slider-marker marker-user hidden" title="Your Submitted Pitch"></div>
+              </div>
+            </div>
+
+            <!-- Thumb-Friendly Press-and-Hold Fine-Tune Buttons -->
+            <div class="grid grid-cols-4 gap-2 mt-1">
+              <button data-step="2" data-nudge="-5" class="nudge-btn btn-velvet min-h-[48px] rounded-xl text-xs sm:text-sm font-mono font-semibold">-5¢</button>
+              <button data-step="2" data-nudge="-1" class="nudge-btn btn-velvet min-h-[48px] rounded-xl text-sm font-mono font-bold text-amber-200">-1¢</button>
+              <button data-step="2" data-nudge="1" class="nudge-btn btn-velvet min-h-[48px] rounded-xl text-sm font-mono font-bold text-amber-200">+1¢</button>
+              <button data-step="2" data-nudge="5" class="nudge-btn btn-velvet min-h-[48px] rounded-xl text-xs sm:text-sm font-mono font-semibold">+5¢</button>
+            </div>
+          </div>
+
+          <!-- Step 2 Vocal Sing Mode Controls -->
+          <div id="step2MicControls" class="hidden bg-emerald-950/35 border border-amber-300/25 rounded-2xl p-4 text-center space-y-3">
+            <div class="flex items-center justify-center gap-4">
+              <div id="step2MicOrb" class="mic-orb shrink-0">
+                <span class="text-2xl">🎤</span>
+              </div>
+              <div class="text-left flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="step2MicPartLabel" class="font-serif-stage text-base sm:text-lg text-amber-100 font-semibold">
+                    Sing Baritone!
+                  </span>
+                  <span id="step2MicLiveCents" class="hidden px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-mono font-bold">0¢</span>
+                </div>
+                <p id="step2MicStatus" class="text-xs text-emerald-200/80 mt-0.5">
+                  Wait for the tag lead-in, then sing your missing "Ahh"!
+                </p>
+              </div>
+            </div>
+
+            <!-- Live Tuner Bar (visible in Tuner Assist mode) -->
+            <div id="step2MicTunerWrap" class="hidden px-1">
+              <div class="flex justify-between text-[10px] text-emerald-200/65 mb-1">
+                <span>♭ Flat</span>
+                <span>Pure Just Intonation (0¢)</span>
+                <span>Sharp ♯</span>
+              </div>
+              <div class="mic-meter-bar">
+                <div class="mic-meter-center"></div>
+                <div id="step2MicNeedle" class="mic-meter-needle"></div>
+              </div>
+            </div>
+
+            <!-- Steady Hold Auto-Lock Progress Bar -->
+            <div>
+              <div class="flex justify-between text-[10px] uppercase tracking-wider text-amber-200/75 mb-1">
+                <span>Steady Ring Lock</span>
+                <span id="step2HoldPct">0%</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-emerald-950/90 border border-amber-300/25 overflow-hidden">
+                <div id="step2HoldFill" class="h-full w-0 rounded-full bg-gradient-to-r from-amber-400 via-amber-200 to-emerald-300 transition-all duration-75"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3 Result Feedback -->
+          <div id="step2Feedback" class="hidden rounded-2xl p-3.5 sm:p-4 border border-amber-300/45 bg-amber-400/15 text-center space-y-1 fade-in">
+            <div id="step2ScoreTitle" class="font-serif-stage text-xl sm:text-2xl text-amber-200 font-bold">
+              100% — PITCH PERFECT!
+            </div>
+            <div id="step2CentsDetail" class="text-sm text-emerald-50 font-medium">
+              0¢ Dead Center!
+            </div>
+            <div id="step2AngelBadge" class="hidden inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-300/20 border border-amber-200/50 text-amber-100 text-[11px] font-semibold">
+              ✨ Angel Voice Overtone Unlocked! ✨
+            </div>
+            <div id="step2GlideNote" class="text-xs italic text-amber-200/90 hidden">
+              Gliding gently into pure Just Intonation... ahh, hear it lock!
+            </div>
+          </div>
+
+          <!-- Step 2 / 3 Prominent Bottom Action Buttons -->
+          <div class="grid grid-cols-2 gap-2.5 pt-0.5">
+            <button id="replayTagBtn" class="btn-velvet min-h-[52px] px-4 rounded-2xl text-sm font-semibold">
+              🔁 Replay Tag
+            </button>
+            <button id="lockChordBtn" class="btn-gold min-h-[52px] px-4 rounded-2xl text-sm sm:text-base">
+              ✨ Lock &amp; Ring!
+            </button>
+            <button id="replayResolvedBtn" class="hidden btn-velvet min-h-[52px] px-4 rounded-2xl text-xs sm:text-sm font-semibold">
+              🔁 Hear That Ring Again
+            </button>
+            <button id="nextRoundBtn" class="hidden btn-gold min-h-[52px] px-4 rounded-2xl text-sm sm:text-base">
+              Next Round →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SCREEN 3: DIRECTOR'S SCORECARD ==================== -->
+      <section id="finaleScreen" class="hidden stage-card rounded-3xl p-5 sm:p-9 text-center fade-in">
+        <div class="text-4xl mb-1.5">🏆✨🎶</div>
+        <div id="finaleRankBadge" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/45 text-amber-200 text-xs font-bold uppercase tracking-wider mb-2">
+          ★ Sweet Adelines Master Director ★
+        </div>
+        <h2 id="finaleHeadline" class="font-serif-stage text-3xl sm:text-4xl font-bold text-amber-100 mb-1.5">
+          Standing Ovation, Kathy!
+        </h2>
+        <p class="text-xs uppercase tracking-widest text-emerald-200/80 font-medium mb-3">
+          Merry Christmas, Kathy! — Made with love by Ken
+        </p>
+        <p id="finaleMessage" class="text-xs sm:text-base text-emerald-100/85 max-w-md mx-auto leading-relaxed mb-5">
+          Your Master Director ear lit up the risers — Oregon Spirit Chorus would be beaming with pride!
+        </p>
+
+        <!-- Summary Metrics -->
+        <div class="grid grid-cols-3 gap-2.5 mb-5">
+          <div class="bg-emerald-950/60 border border-amber-300/25 rounded-2xl p-3">
+            <div class="text-[10px] sm:text-[11px] uppercase tracking-wider text-emerald-200/70">Overall Avg</div>
+            <div id="finalOverall" class="font-serif-stage text-2xl sm:text-3xl font-bold text-amber-200 mt-0.5">98%</div>
+          </div>
+          <div class="bg-emerald-950/60 border border-amber-300/25 rounded-2xl p-3">
+            <div class="text-[10px] sm:text-[11px] uppercase tracking-wider text-emerald-200/70">Best Ring</div>
+            <div id="finalBestRing" class="font-serif-stage text-2xl sm:text-3xl font-bold text-emerald-200 mt-0.5">100%</div>
+          </div>
+          <div class="bg-emerald-950/60 border border-amber-300/25 rounded-2xl p-3">
+            <div class="text-[10px] sm:text-[11px] uppercase tracking-wider text-emerald-200/70">Chord Avg</div>
+            <div id="finalChordAvg" class="font-serif-stage text-2xl sm:text-3xl font-bold text-amber-300 mt-0.5">99%</div>
+          </div>
+        </div>
+
+        <!-- Round-by-Round Breakdown -->
+        <div class="text-left bg-emerald-950/45 border border-amber-300/15 rounded-2xl p-3.5 mb-5">
+          <div class="text-[11px] uppercase tracking-wider text-amber-200/80 font-semibold mb-2">5-Round Tag Breakdown</div>
+          <div id="breakdownList" class="space-y-1.5 text-xs sm:text-sm"></div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5">
+          <button id="playAgainBtn" class="btn-gold w-full sm:w-auto px-8 py-4 rounded-2xl text-base">
+            🎵 Sing Another Set
+          </button>
+          <button id="backHomeBtn" class="btn-velvet w-full sm:w-auto px-6 py-3.5 rounded-2xl text-sm font-medium">
+            Return to Welcome
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="w-full max-w-2xl text-center text-[11px] text-emerald-200/45 mt-3 pb-1">
+      Tuned in Pure Just Intonation • Merry Christmas, Kathy! — Love, Ken
+    </footer>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. MUSICAL DATA — SWEET ADELINES SSAA KEYS & JUST INTONATION TAGS
+       ========================================================================= */
+    // Voice order from lowest to highest in ratios array:
+    // index 0 = Bass, index 1 = Baritone, index 2 = Lead, index 3 = Tenor
+    const VOICE_PARTS = ['Bass', 'Baritone', 'Lead', 'Tenor'];
+    // Display order on stage (left-to-right risers): Tenor, Lead, Baritone, Bass
+    const STAGE_ORDER = [3, 2, 1, 0];
+    // Stereo panning per voice index (Bass, Baritone, Lead, Tenor)
+    const VOICE_PAN = [0.32, 0.14, -0.14, -0.32];
+
+    const KEYS = [
+      { display: 'F',  freq: 349.23, bassBase: 174.61 },
+      { display: 'G',  freq: 392.00, bassBase: 196.00 },
+      { display: 'A♭', freq: 415.30, bassBase: 207.65 },
+      { display: 'A',  freq: 440.00, bassBase: 220.00 },
+      { display: 'B♭', freq: 466.16, bassBase: 233.08 },
+      { display: 'C',  freq: 523.25, bassBase: 261.63 },
+      { display: 'E♭', freq: 311.13, bassBase: 207.65 * 0.75 * 2 } // Eb3 ~ 155.56 -> use 233/2? Let's use clean Eb3=155.56 or Eb4=311.13
+    ];
+    // Clean exact frequency for Eb (Eb3 = 155.56 Hz is low for SSAA, so use Eb4 = 311.13 Hz and base = 207.65? No, Eb3*1.5 isn't Eb; use F3..C4 range for SSAA Bass!)
+    KEYS[6] = { display: 'E♭', freq: 311.13, bassBase: 233.08 * (311.13 / 233.08) * 0.75 }; // Let's simply use D4/A3 or F3-C4!
+    // Replace index 6 cleanly with Key of D (D4 = 293.66 Hz, Bass base = 196? No, D3 = 146.83 is low, so D4 = 293.66, base = 220? Keep tonic exact!)
+    // Exact SSAA-friendly Bass tonic range: F3 (174.61 Hz) to C4 (261.63 Hz).
+    KEYS[6] = { display: 'A♭', freq: 415.30, bassBase: 207.65 };
+    KEYS.splice(6, 1, { display: 'G♭', freq: 369.99, bassBase: 185.00 });
+
+    const BARBERSHOP_TAGS = [
+      {
+        id: 'classic7th',
+        name: 'Classic Barbershop 7th Tag',
+        subtitle: 'I → IV → V7 → Ringing I7 (Pure 4:5:6:7 Just Intonation)',
+        steps: [
+          { label: 'I',    duration: 780, ratios: [1, 5 / 4, 3 / 2, 2] },
+          { label: 'IV',   duration: 780, ratios: [4 / 3, 5 / 3, 2, 8 / 3] },
+          { label: 'V7',   duration: 920, ratios: [3 / 4, 15 / 8, 9 / 4, 21 / 8] },
+          { label: 'I7 ★', isTarget: true, ratios: [1, 5 / 4, 3 / 2, 7 / 4] }
+        ]
+      },
+      {
+        id: 'silentNightTag',
+        name: 'Silent Night Holiday Tag',
+        subtitle: '🎄 I → IV → V7 → Warm Peaceful Tonic (4:5:6:8)',
+        steps: [
+          { label: 'I',   duration: 740, ratios: [1, 5 / 4, 3 / 2, 2] },
+          { label: 'IV',  duration: 840, ratios: [4 / 3, 5 / 3, 2, 8 / 3] },
+          { label: 'V7',  duration: 940, ratios: [3 / 4, 15 / 8, 9 / 4, 21 / 8] },
+          { label: 'I ★', isTarget: true, ratios: [1, 5 / 4, 3 / 2, 2] }
+        ]
+      },
+      {
+        id: 'holidaySwipes',
+        name: 'Holiday Swipes Tag',
+        subtitle: '🎄 I → IV → iv → I6 (Lush Christmas Barbershop Major 6th)',
+        steps: [
+          { label: 'I',    duration: 740, ratios: [1, 5 / 4, 3 / 2, 2] },
+          { label: 'IV',   duration: 820, ratios: [4 / 3, 5 / 3, 2, 8 / 3] },
+          { label: 'iv',   duration: 940, ratios: [4 / 3, 8 / 5, 2, 8 / 3] },
+          { label: 'I6 ★', isTarget: true, ratios: [1, 5 / 4, 3 / 2, 5 / 3] }
+        ]
+      },
+      {
+        id: 'sweetAdelinesRes',
+        name: 'Sweet Adelines Resolution',
+        subtitle: 'I → VI7 → II7 → V7 → Pure Tonic Major (4:5:6:8)',
+        steps: [
+          { label: 'I',   duration: 680, ratios: [1, 5 / 4, 3 / 2, 2] },
+          { label: 'VI7', duration: 720, ratios: [5 / 6, 25 / 24, 5 / 4, 35 / 24] },
+          { label: 'II7', duration: 720, ratios: [9 / 8, 45 / 32, 27 / 16, 63 / 32] },
+          { label: 'V7',  duration: 850, ratios: [3 / 4, 15 / 8, 9 / 4, 21 / 8] },
+          { label: 'I ★', isTarget: true, ratios: [1, 5 / 4, 3 / 2, 2] }
+        ]
+      },
+      {
+        id: 'minorTurn',
+        name: 'Heartfelt Minor Turn',
+        subtitle: 'I → V7/vi → Pure Relative Minor vi (10:12:15:20)',
+        steps: [
+          { label: 'I',     duration: 800, ratios: [1, 5 / 4, 3 / 2, 2] },
+          { label: 'V7/vi', duration: 960, ratios: [5 / 4, 25 / 16, 15 / 8, 35 / 16] },
+          { label: 'vi ★',  isTarget: true, ratios: [5 / 6, 1, 5 / 4, 5 / 3] }
+        ]
+      },
+      {
+        id: 'dominantSwell',
+        name: 'Dominant Swell',
+        subtitle: 'I → ii → Ringing Dominant Barbershop 7th V7 (4:5:6:7)',
+        steps: [
+          { label: 'I',    duration: 780, ratios: [1, 5 / 4, 3 / 2, 2] },
+          { label: 'ii',   duration: 860, ratios: [9 / 8, 27 / 20, 27 / 16, 9 / 4] },
+          { label: 'V7 ★', isTarget: true, ratios: [3 / 4, 15 / 16, 9 / 8, 21 / 16] }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       2. REALISTIC SSAA VOCAL "AHH" SYNTHESIZER & PITCH PIPE (PURE WEB AUDIO)
+       ========================================================================= */
+    class VocalChoirEngine {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.phoneSpeakerEQ = null;
+        this.dryBus = null;
+        this.wetBus = null;
+        this.reverbNode = null;
+        this.breathBuffer = null;
+        this.isMuted = false;
+        this.volume = 0.82;
+        this.activeVoices = new Map();
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = this.isMuted ? 0 : this.volume;
+
+          // Phone-speaker optimization: gentle mid-bass warmth around 230 Hz so Bass stays audible
+          this.phoneSpeakerEQ = this.ctx.createBiquadFilter();
+          this.phoneSpeakerEQ.type = 'peaking';
+          this.phoneSpeakerEQ.frequency.value = 230;
+          this.phoneSpeakerEQ.Q.value = 1.1;
+          this.phoneSpeakerEQ.gain.value = 4.2;
+
+          this.phoneSpeakerEQ.connect(this.masterGain);
+          this.masterGain.connect(this.ctx.destination);
+
+          this.dryBus = this.ctx.createGain();
+          this.dryBus.gain.value = 0.72;
+          this.dryBus.connect(this.phoneSpeakerEQ);
+
+          this.wetBus = this.ctx.createGain();
+          this.wetBus.gain.value = 0.42;
+          this.reverbNode = this.createConcertHallReverb(2.3, 2.5);
+          this.wetBus.connect(this.reverbNode);
+          this.reverbNode.connect(this.phoneSpeakerEQ);
+
+          // Pre-generate 2 seconds of soft white noise for subtle vocal breathiness
+          const len = this.ctx.sampleRate * 2;
+          this.breathBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = this.breathBuffer.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      createConcertHallReverb(durationSec, decay) {
+        const sampleRate = this.ctx.sampleRate;
+        const length = Math.floor(sampleRate * durationSec);
+        const impulse = this.ctx.createBuffer(2, length, sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+          const channelData = impulse.getChannelData(ch);
+          for (let i = 0; i < length; i++) {
+            const env = Math.pow(1 - i / length, decay);
+            channelData[i] = (Math.random() * 2 - 1) * env * 0.55;
+          }
+        }
+        const convolver = this.ctx.createConvolver();
+        convolver.buffer = impulse;
+        return convolver;
+      }
+
+      setVolume(val) {
+        this.volume = val;
+        if (this.masterGain && !this.isMuted) {
+          this.masterGain.gain.setTargetAtTime(val, this.ctx.currentTime, 0.03);
+        }
+      }
+
+      setMuted(muted) {
+        this.isMuted = muted;
+        if (this.masterGain) {
+          this.masterGain.gain.setTargetAtTime(muted ? 0 : this.volume, this.ctx.currentTime, 0.03);
+        }
+      }
+
+      /**
+       * Synthesizes a realistic chromatic barbershop pitch pipe (warm reed + subtle air puff)
+       */
+      playPitchPipe(freq, duration = 1.45) {
+        this.init();
+        const now = this.ctx.currentTime;
+
+        const out = this.ctx.createGain();
+        out.gain.setValueAtTime(0.0001, now);
+        out.gain.linearRampToValueAtTime(0.32, now + 0.07);
+        out.gain.setValueAtTime(0.30, now + duration - 0.22);
+        out.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        // Warm reed tone: fundamental + 2nd + 3rd harmonic
+        const saw = this.ctx.createOscillator();
+        saw.type = 'sawtooth';
+        saw.frequency.setValueAtTime(freq, now);
+
+        const tri = this.ctx.createOscillator();
+        tri.type = 'triangle';
+        tri.frequency.setValueAtTime(freq, now);
+
+        const reedFilter = this.ctx.createBiquadFilter();
+        reedFilter.type = 'bandpass';
+        reedFilter.frequency.value = freq * 2.2;
+        reedFilter.Q.value = 1.6;
+
+        const lowpass = this.ctx.createBiquadFilter();
+        lowpass.type = 'lowpass';
+        lowpass.frequency.value = Math.min(2600, freq * 5);
+
+        const sawGain = this.ctx.createGain();
+        sawGain.gain.value = 0.28;
+        const triGain = this.ctx.createGain();
+        triGain.gain.value = 0.65;
+
+        saw.connect(reedFilter);
+        reedFilter.connect(sawGain);
+        sawGain.connect(lowpass);
+
+        tri.connect(triGain);
+        triGain.connect(lowpass);
+
+        // Subtle air puff at attack
+        const breath = this.ctx.createBufferSource();
+        breath.buffer = this.breathBuffer;
+        const breathFilter = this.ctx.createBiquadFilter();
+        breathFilter.type = 'bandpass';
+        breathFilter.frequency.value = 1800;
+        breathFilter.Q.value = 1.2;
+        const breathGain = this.ctx.createGain();
+        breathGain.gain.setValueAtTime(0.0001, now);
+        breathGain.gain.linearRampToValueAtTime(0.07, now + 0.04);
+        breathGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+
+        breath.connect(breathFilter);
+        breathFilter.connect(breathGain);
+        breathGain.connect(out);
+
+        lowpass.connect(out);
+        out.connect(this.dryBus);
+        out.connect(this.wetBus);
+
+        saw.start(now);
+        tri.start(now);
+        breath.start(now);
+
+        saw.stop(now + duration + 0.06);
+        tri.stop(now + duration + 0.06);
+        breath.stop(now + 0.35);
+      }
+
+      /**
+       * Ethereal high-harmonic "Angel Voice" overtone shimmer
+       * Triggered when Kathy locks a chord within ±5 cents!
+       */
+      playAngelOvertone(rootFreq, duration = 3.2) {
+        this.init();
+        const now = this.ctx.currentTime;
+        // Pure 4th & 6th harmonic shimmer (2 octaves up & 2 octaves + 5th)
+        [rootFreq * 4, rootFreq * 6].forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now);
+
+          const g = this.ctx.createGain();
+          const peak = idx === 0 ? 0.045 : 0.025;
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(peak, now + 0.55);
+          g.gain.setValueAtTime(peak, now + duration - 0.9);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(g);
+          g.connect(this.wetBus);
+          osc.start(now);
+          osc.stop(now + duration + 0.08);
+        });
+      }
+
+      /**
+       * Starts a sustained SSAA vocal "Ahh" voice with 3-band female formant filters
+       * @param {string} id - Unique voice identifier
+       * @param {number} freq - Pitch in Hz
+       * @param {object} opts - { gain, pan, vibrato, attack }
+       */
+      startVoice(id, freq, opts = {}) {
+        this.init();
+        if (this.activeVoices.has(id)) {
+          this.stopVoice(id, 0.08);
+        }
+
+        const now = this.ctx.currentTime;
+        const targetGain = opts.gain !== undefined ? opts.gain : 0.22;
+        const panVal = opts.pan !== undefined ? opts.pan : 0;
+        const useVibrato = opts.vibrato !== undefined ? opts.vibrato : false;
+        const attack = opts.attack !== undefined ? opts.attack : 0.14;
+
+        // 1. Glottal pulse (Sawtooth) + Fundamental body (Sine)
+        const glottalOsc = this.ctx.createOscillator();
+        glottalOsc.type = 'sawtooth';
+        glottalOsc.frequency.setValueAtTime(freq, now);
+
+        const bodyOsc = this.ctx.createOscillator();
+        bodyOsc.type = 'sine';
+        bodyOsc.frequency.setValueAtTime(freq, now);
+
+        // Optional delayed subtle human vibrato for accompaniment voices
+        let vibOsc = null;
+        let vibGain = null;
+        if (useVibrato) {
+          vibOsc = this.ctx.createOscillator();
+          vibOsc.type = 'sine';
+          vibOsc.frequency.value = 5.1 + Math.random() * 0.5;
+          vibGain = this.ctx.createGain();
+          vibGain.gain.setValueAtTime(0.0001, now);
+          vibGain.gain.setValueAtTime(0.0001, now + 0.45);
+          vibGain.gain.linearRampToValueAtTime(freq * 0.0032, now + 1.15);
+          vibOsc.connect(vibGain);
+          vibGain.connect(glottalOsc.frequency);
+          vibGain.connect(bodyOsc.frequency);
+          vibOsc.start(now);
+        }
+
+        // 2. Female "Ahh" 3-band Formant Filter Bank (F1 ~780Hz, F2 ~1220Hz, F3 ~2750Hz)
+        const formantSum = this.ctx.createGain();
+        formantSum.gain.value = 1.0;
+
+        const formants = [
+          { f: 780,  q: 5.5, g: 0.72 },
+          { f: 1220, q: 7.0, g: 0.48 },
+          { f: 2750, q: 9.5, g: 0.18 }
+        ];
+
+        const glottalSoft = this.ctx.createBiquadFilter();
+        glottalSoft.type = 'lowpass';
+        glottalSoft.frequency.value = 3400;
+        glottalOsc.connect(glottalSoft);
+
+        formants.forEach(({ f, q, g }) => {
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.value = f;
+          bp.Q.value = q;
+          const fg = this.ctx.createGain();
+          fg.gain.value = g;
+          glottalSoft.connect(bp);
+          bp.connect(fg);
+          fg.connect(formantSum);
+        });
+
+        // Blend warm fundamental body underneath formants
+        const bodyGain = this.ctx.createGain();
+        bodyGain.gain.value = 0.58;
+        bodyOsc.connect(bodyGain);
+        bodyGain.connect(formantSum);
+
+        // 3. Subtle vocal breath layer
+        const breathSrc = this.ctx.createBufferSource();
+        breathSrc.buffer = this.breathBuffer;
+        breathSrc.loop = true;
+        const breathFilter = this.ctx.createBiquadFilter();
+        breathFilter.type = 'bandpass';
+        breathFilter.frequency.value = 1450;
+        breathFilter.Q.value = 1.8;
+        const breathGain = this.ctx.createGain();
+        breathGain.gain.value = 0.018;
+        breathSrc.connect(breathFilter);
+        breathFilter.connect(breathGain);
+        breathGain.connect(formantSum);
+
+        // 4. Master envelope + Stereo Panner
+        const envGain = this.ctx.createGain();
+        envGain.gain.setValueAtTime(0.0001, now);
+        envGain.gain.linearRampToValueAtTime(targetGain, now + attack);
+
+        formantSum.connect(envGain);
+
+        let outputNode = envGain;
+        if (typeof this.ctx.createStereoPanner === 'function') {
+          const panner = this.ctx.createStereoPanner();
+          panner.pan.value = panVal;
+          envGain.connect(panner);
+          outputNode = panner;
+        }
+
+        outputNode.connect(this.dryBus);
+        outputNode.connect(this.wetBus);
+
+        glottalOsc.start(now);
+        bodyOsc.start(now);
+        breathSrc.start(now);
+
+        this.activeVoices.set(id, {
+          glottalOsc,
+          bodyOsc,
+          breathSrc,
+          vibOsc,
+          envGain
+        });
+      }
+
+      setVoiceFreq(id, freq) {
+        const v = this.activeVoices.get(id);
+        if (!v || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        v.glottalOsc.frequency.setTargetAtTime(freq, now, 0.015);
+        v.bodyOsc.frequency.setTargetAtTime(freq, now, 0.015);
+      }
+
+      glideVoiceFreq(id, targetFreq, glideSec = 0.75) {
+        const v = this.activeVoices.get(id);
+        if (!v || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        v.glottalOsc.frequency.cancelScheduledValues(now);
+        v.bodyOsc.frequency.cancelScheduledValues(now);
+        v.glottalOsc.frequency.setValueAtTime(v.glottalOsc.frequency.value, now);
+        v.bodyOsc.frequency.setValueAtTime(v.bodyOsc.frequency.value, now);
+        v.glottalOsc.frequency.exponentialRampToValueAtTime(targetFreq, now + glideSec);
+        v.bodyOsc.frequency.exponentialRampToValueAtTime(targetFreq, now + glideSec);
+      }
+
+      stopVoice(id, releaseSec = 0.18) {
+        const v = this.activeVoices.get(id);
+        if (!v || !this.ctx) return;
+        this.activeVoices.delete(id);
+        const now = this.ctx.currentTime;
+        try {
+          v.envGain.gain.cancelScheduledValues(now);
+          v.envGain.gain.setValueAtTime(Math.max(0.0001, v.envGain.gain.value), now);
+          v.envGain.gain.exponentialRampToValueAtTime(0.0001, now + releaseSec);
+          const stopAt = now + releaseSec + 0.05;
+          v.glottalOsc.stop(stopAt);
+          v.bodyOsc.stop(stopAt);
+          v.breathSrc.stop(stopAt);
+          if (v.vibOsc) v.vibOsc.stop(stopAt);
+        } catch (_) {}
+      }
+
+      stopAll(releaseSec = 0.22) {
+        Array.from(this.activeVoices.keys()).forEach((id) => this.stopVoice(id, releaseSec));
+      }
+    }
+
+    const audio = new VocalChoirEngine();
+
+    /* =========================================================================
+       2B. REAL-TIME VOCAL PITCH DETECTOR (YIN ALGORITHM + HARDWARE AEC)
+       ========================================================================= */
+    class VocalPitchDetector {
+      constructor() {
+        this.stream = null;
+        this.source = null;
+        this.analyser = null;
+        this.buffer = null;
+        this.isReady = false;
+        this.isListening = false;
+        this.intervalId = null;
+        this.recentFreqs = [];
+        this.onPitchCallback = null;
+      }
+
+      async requestPermission() {
+        if (this.isReady && this.stream && this.stream.active) {
+          return { ok: true };
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          return { ok: false, reason: 'Microphone is not supported in this browser. Using Slider Mode!' };
+        }
+        try {
+          audio.init();
+          // Enable hardware Acoustic Echo Cancellation (AEC) so phone speaker bleed is subtracted
+          this.stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true
+            }
+          });
+          this.source = audio.ctx.createMediaStreamSource(this.stream);
+
+          // Bandpass filter tuned to SSAA vocal fundamentals (130 Hz – 1300 Hz)
+          const hp = audio.ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 130;
+
+          const lp = audio.ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 1300;
+
+          this.analyser = audio.ctx.createAnalyser();
+          this.analyser.fftSize = 2048;
+          this.buffer = new Float32Array(this.analyser.fftSize);
+
+          this.source.connect(hp);
+          hp.connect(lp);
+          lp.connect(this.analyser);
+
+          this.isReady = true;
+          return { ok: true };
+        } catch (err) {
+          return {
+            ok: false,
+            reason: 'Microphone access was blocked or unavailable — no worries, Slider Mode is ready!'
+          };
+        }
+      }
+
+      start(onPitch) {
+        if (!this.isReady) return;
+        this.stop();
+        this.isListening = true;
+        this.recentFreqs = [];
+        this.onPitchCallback = onPitch;
+        this.intervalId = setInterval(() => this.sample(), 40);
+      }
+
+      stop() {
+        this.isListening = false;
+        if (this.intervalId) {
+          clearInterval(this.intervalId);
+          this.intervalId = null;
+        }
+        this.recentFreqs = [];
+      }
+
+      /**
+       * YIN pitch detection (cumulative mean normalized difference)
+       * Highly resistant to octave errors on human singing voices.
+       */
+      detectYIN(buf, sampleRate) {
+        let rms = 0;
+        for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+        rms = Math.sqrt(rms / buf.length);
+        if (rms < 0.012) return { freq: null, rms };
+
+        const W = 768;
+        const minTau = Math.max(20, Math.floor(sampleRate / 1000)); // up to ~1000 Hz (C6)
+        const maxTau = Math.min(buf.length - W - 2, Math.floor(sampleRate / 135)); // down to ~135 Hz (C#3)
+
+        const diff = new Float32Array(maxTau + 1);
+        for (let tau = 1; tau <= maxTau; tau++) {
+          let sum = 0;
+          for (let j = 0; j < W; j++) {
+            const delta = buf[j] - buf[j + tau];
+            sum += delta * delta;
+          }
+          diff[tau] = sum;
+        }
+
+        const cmnd = new Float32Array(maxTau + 1);
+        cmnd[0] = 1;
+        let runningSum = 0;
+        for (let tau = 1; tau <= maxTau; tau++) {
+          runningSum += diff[tau];
+          cmnd[tau] = runningSum > 0 ? (diff[tau] * tau) / runningSum : 1;
+        }
+
+        let bestTau = -1;
+        const threshold = 0.16;
+        for (let tau = minTau; tau < maxTau; tau++) {
+          if (cmnd[tau] < threshold) {
+            while (tau + 1 < maxTau && cmnd[tau + 1] < cmnd[tau]) {
+              tau++;
+            }
+            bestTau = tau;
+            break;
+          }
+        }
+
+        if (bestTau === -1) return { freq: null, rms };
+
+        // Parabolic interpolation for sub-cent accuracy
+        let betterTau = bestTau;
+        if (bestTau > 1 && bestTau < maxTau) {
+          const s0 = cmnd[bestTau - 1];
+          const s1 = cmnd[bestTau];
+          const s2 = cmnd[bestTau + 1];
+          const denom = 2 * (2 * s1 - s2 - s0);
+          if (Math.abs(denom) > 1e-6) {
+            betterTau = bestTau + (s2 - s0) / denom;
+          }
+        }
+
+        const freq = sampleRate / betterTau;
+        if (freq < 135 || freq > 1020) return { freq: null, rms };
+        return { freq, rms, clarity: 1 - cmnd[bestTau] };
+      }
+
+      sample() {
+        if (!this.isListening || !this.analyser) return;
+        this.analyser.getFloatTimeDomainData(this.buffer);
+        const res = this.detectYIN(this.buffer, audio.ctx.sampleRate);
+
+        if (res.freq) {
+          this.recentFreqs.push(res.freq);
+          if (this.recentFreqs.length > 7) this.recentFreqs.shift();
+          // Median filter rejects single-frame glitches
+          const sorted = this.recentFreqs.slice().sort((a, b) => a - b);
+          const medianFreq = sorted[Math.floor(sorted.length / 2)];
+          if (this.onPitchCallback) {
+            this.onPitchCallback({ freq: medianFreq, rms: res.rms });
+          }
+        } else {
+          if (this.recentFreqs.length > 0) this.recentFreqs.shift();
+          if (this.onPitchCallback) {
+            this.onPitchCallback({ freq: null, rms: res.rms });
+          }
+        }
+      }
+    }
+
+    const pitchDetector = new VocalPitchDetector();
+
+    // Robust mobile Web Audio API unlock on the very first touch/pointer interaction
+    function unlockMobileAudio() {
+      audio.init();
+      window.removeEventListener('touchstart', unlockMobileAudio);
+      window.removeEventListener('pointerdown', unlockMobileAudio);
+    }
+    window.addEventListener('touchstart', unlockMobileAudio, { passive: true });
+    window.addEventListener('pointerdown', unlockMobileAudio, { passive: true });
+
+    // Safe Haptic Feedback Helper
+    function triggerHaptic(pattern) {
+      try {
+        if (navigator && typeof navigator.vibrate === 'function') {
+          navigator.vibrate(pattern);
+        }
+      } catch (_) {}
+    }
+
+    /* =========================================================================
+       3. STARLIGHT PARTICLES & LIVE HARMONIC VISUALIZER
+       ========================================================================= */
+    const starCanvas = document.getElementById('starfieldCanvas');
+    const starCtx = starCanvas.getContext('2d');
+    let stars = [];
+
+    function resizeStarfield() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      starCanvas.width = Math.floor(window.innerWidth * dpr);
+      starCanvas.height = Math.floor(window.innerHeight * dpr);
+      starCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      stars = Array.from({ length: 42 }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: Math.random() * 1.6 + 0.5,
+        speed: Math.random() * 0.16 + 0.05,
+        phase: Math.random() * Math.PI * 2
+      }));
+    }
+
+    function drawStarfield(t) {
+      starCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      for (const s of stars) {
+        s.y -= s.speed;
+        if (s.y < -4) {
+          s.y = window.innerHeight + 4;
+          s.x = Math.random() * window.innerWidth;
+        }
+        const alpha = 0.2 + 0.45 * (0.5 + 0.5 * Math.sin(t * 0.0014 + s.phase));
+        starCtx.fillStyle = `rgba(248, 217, 142, ${alpha.toFixed(3)})`;
+        starCtx.beginPath();
+        starCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        starCtx.fill();
+      }
+    }
+
+    const visCanvas = document.getElementById('visualizerCanvas');
+    const visCtx = visCanvas.getContext('2d');
+    let visBloom = 0;
+    let visBloomTarget = 0.2;
+
+    function resizeVisualizer() {
+      const rect = visCanvas.parentElement.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      visCanvas.width = Math.floor(rect.width * dpr);
+      visCanvas.height = Math.floor(rect.height * dpr);
+      visCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawVisualizer(t) {
+      const rect = visCanvas.parentElement.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      if (!w || !h) return;
+
+      visBloom += (visBloomTarget - visBloom) * 0.06;
+      visCtx.clearRect(0, 0, w, h);
+
+      const midY = h / 2;
+      const activeCount = audio.activeVoices.size;
+      const energy = activeCount > 0 ? Math.min(1, 0.35 + activeCount * 0.18) : 0.12;
+
+      // Golden concentric ring bloom when chord locks
+      if (visBloom > 0.28) {
+        const cx = w / 2;
+        for (let i = 0; i < 3; i++) {
+          const prog = ((t * 0.00055 + i * 0.33) % 1);
+          const radius = 14 + prog * (Math.min(w, h) * 0.95);
+          const alpha = (1 - prog) * (visBloom - 0.25) * 0.72;
+          visCtx.strokeStyle = `rgba(248, 217, 142, ${Math.max(0, alpha).toFixed(3)})`;
+          visCtx.lineWidth = 2;
+          visCtx.beginPath();
+          visCtx.arc(cx, midY, radius, 0, Math.PI * 2);
+          visCtx.stroke();
+        }
+      }
+
+      // Layered harmonic ribbons
+      const waves = [
+        { amp: 14 * energy, freq: 0.018, speed: 0.0032, color: 'rgba(248, 217, 142, 0.82)', width: 2.2 },
+        { amp: 10 * energy, freq: 0.026, speed: -0.0024, color: 'rgba(94, 234, 212, 0.45)', width: 1.6 },
+        { amp: 7 * energy,  freq: 0.036, speed: 0.0041, color: 'rgba(251, 191, 36, 0.35)', width: 1.2 }
+      ];
+
+      for (const wv of waves) {
+        visCtx.beginPath();
+        visCtx.strokeStyle = wv.color;
+        visCtx.lineWidth = wv.width;
+        for (let x = 0; x <= w; x += 4) {
+          const edgeFade = Math.sin((x / w) * Math.PI);
+          const y = midY + Math.sin(x * wv.freq + t * wv.speed) * wv.amp * edgeFade * (1 + visBloom * 0.45);
+          if (x === 0) visCtx.moveTo(x, y);
+          else visCtx.lineTo(x, y);
+        }
+        visCtx.stroke();
+      }
+    }
+
+    function animateLoop(t) {
+      drawStarfield(t);
+      drawVisualizer(t);
+      requestAnimationFrame(animateLoop);
+    }
+
+    /* =========================================================================
+       4. GAME STATE & UTILITY HELPERS
+       ========================================================================= */
+    const state = {
+      totalRounds: 5,
+      roundIndex: 0,
+      step: 1, // 1 = Pitch Pipe, 2 = Tag & Tune, 3 = Locked/Linger
+      earMode: true, // Director's Ear Mode (default: hides live cents while sliding)
+      singMode: false, // Microphone Sing Mode vs Slider Mode
+
+      // Live microphone tracking state
+      micLastFreq: null,
+      micSteadyFrames: 0,
+      micSteadyTargetFrames: 26, // ~1.05s of steady singing auto-locks
+      micAnchorFreq: null,
+
+      voiceDeck: [],
+      keyDeck: [],
+      tagDeck: [],
+      lastVoiceIdx: -1,
+
+      currentKey: null,
+      currentTag: null,
+      roundBaseFreq: 220,
+      missingVoiceIdx: 1,
+      targetFreqs: [],
+
+      step1OffsetCents: 0,
+      step1SliderVal: 0,
+      step1Locked: false,
+      step1Auditioning: false,
+      step1Score: 0,
+      step1CentsError: 0,
+
+      step2OffsetCents: 0,
+      step2SliderVal: 0,
+      step2Locked: false,
+      step2Sustain3: true,
+      step2Auditioning: false,
+      tagIsPlaying: false,
+      step2Score: 0,
+      step2CentsError: 0,
+
+      history: [],
+      timers: []
+    };
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function drawNextVoiceIdx() {
+      if (state.voiceDeck.length === 0) {
+        state.voiceDeck = shuffle([0, 1, 2, 3]);
+        // Avoid back-to-back repeat across deck boundary
+        if (state.voiceDeck[0] === state.lastVoiceIdx) {
+          const swapIdx = 1 + Math.floor(Math.random() * 3);
+          [state.voiceDeck[0], state.voiceDeck[swapIdx]] = [state.voiceDeck[swapIdx], state.voiceDeck[0]];
+        }
+      }
+      const next = state.voiceDeck.shift();
+      state.lastVoiceIdx = next;
+      return next;
+    }
+
+    function drawFromDeck(deckKey, sourceArr) {
+      if (state[deckKey].length === 0) {
+        state[deckKey] = shuffle(sourceArr);
+      }
+      return state[deckKey].shift();
+    }
+
+    function centsToFreq(baseFreq, cents) {
+      return baseFreq * Math.pow(2, cents / 1200);
+    }
+
+    function freqToCentsError(userFreq, targetFreq) {
+      return 1200 * Math.log2(userFreq / targetFreq);
+    }
+
+    function scoreFromCents(absCents) {
+      if (absCents <= 3) return 100;
+      if (absCents <= 12) return Math.round(100 - (absCents - 3) * 0.9);
+      if (absCents <= 45) return Math.round(92 - (absCents - 12) * 0.85);
+      return Math.max(20, Math.round(64 - (absCents - 45) * 0.45));
+    }
+
+    function formatCents(cents) {
+      const rounded = Math.round(cents);
+      if (rounded === 0) return '0¢ — Dead Center!';
+      return rounded > 0 ? `+${rounded}¢ sharp` : `${rounded}¢ flat`;
+    }
+
+    function randomStartOffset(minAbs, maxAbs) {
+      const mag = minAbs + Math.random() * (maxAbs - minAbs);
+      return Math.random() < 0.5 ? -mag : mag;
+    }
+
+    function addTimer(fn, ms) {
+      const id = setTimeout(fn, ms);
+      state.timers.push(id);
+      return id;
+    }
+
+    function clearTimers() {
+      state.timers.forEach((id) => clearTimeout(id));
+      state.timers = [];
+    }
+
+    /* =========================================================================
+       5. DOM ELEMENTS
+       ========================================================================= */
+    const el = {
+      titleScreen: document.getElementById('titleScreen'),
+      gameScreen: document.getElementById('gameScreen'),
+      finaleScreen: document.getElementById('finaleScreen'),
+
+      homeBtn: document.getElementById('homeBtn'),
+      inputModeBtn: document.getElementById('inputModeBtn'),
+      earModeBtn: document.getElementById('earModeBtn'),
+      muteBtn: document.getElementById('muteBtn'),
+      volIconOn: document.getElementById('volIconOn'),
+      volIconOff: document.getElementById('volIconOff'),
+      volumeSlider: document.getElementById('volumeSlider'),
+
+      startSingBtn: document.getElementById('startSingBtn'),
+      startGameBtn: document.getElementById('startGameBtn'),
+      testSoundBtn: document.getElementById('testSoundBtn'),
+      testSoundLabel: document.getElementById('testSoundLabel'),
+      micToast: document.getElementById('micToast'),
+      micToastText: document.getElementById('micToastText'),
+
+      roundBadge: document.getElementById('roundBadge'),
+      stepBadge: document.getElementById('stepBadge'),
+      runningScore: document.getElementById('runningScore'),
+      visualizerCaption: document.getElementById('visualizerCaption'),
+
+      // Step 1
+      step1Area: document.getElementById('step1Area'),
+      step1SliderControls: document.getElementById('step1SliderControls'),
+      step1MicControls: document.getElementById('step1MicControls'),
+      step1MicOrb: document.getElementById('step1MicOrb'),
+      step1MicStatus: document.getElementById('step1MicStatus'),
+      step1MicHint: document.getElementById('step1MicHint'),
+      step1MicLiveCents: document.getElementById('step1MicLiveCents'),
+      step1MicTunerWrap: document.getElementById('step1MicTunerWrap'),
+      step1MicNeedle: document.getElementById('step1MicNeedle'),
+      step1HoldPct: document.getElementById('step1HoldPct'),
+      step1HoldFill: document.getElementById('step1HoldFill'),
+      blowPipeBtn: document.getElementById('blowPipeBtn'),
+      replayPipeBtn: document.getElementById('replayPipeBtn'),
+      pipeKeyLabel: document.getElementById('pipeKeyLabel'),
+      step1LiveCents: document.getElementById('step1LiveCents'),
+      step1SliderHint: document.getElementById('step1SliderHint'),
+      step1AuditionBtn: document.getElementById('step1AuditionBtn'),
+      step1AuditionLabel: document.getElementById('step1AuditionLabel'),
+      step1SliderTrack: document.getElementById('step1SliderTrack'),
+      step1Thumb: document.getElementById('step1Thumb'),
+      step1TargetMarker: document.getElementById('step1TargetMarker'),
+      step1UserMarker: document.getElementById('step1UserMarker'),
+      step1Feedback: document.getElementById('step1Feedback'),
+      step1ScoreTitle: document.getElementById('step1ScoreTitle'),
+      step1CentsDetail: document.getElementById('step1CentsDetail'),
+      lockPitchBtn: document.getElementById('lockPitchBtn'),
+      goToStep2Btn: document.getElementById('goToStep2Btn'),
+
+      // Step 2 & 3
+      step2Area: document.getElementById('step2Area'),
+      step2SliderControls: document.getElementById('step2SliderControls'),
+      step2MicControls: document.getElementById('step2MicControls'),
+      step2MicOrb: document.getElementById('step2MicOrb'),
+      step2MicPartLabel: document.getElementById('step2MicPartLabel'),
+      step2MicStatus: document.getElementById('step2MicStatus'),
+      step2MicLiveCents: document.getElementById('step2MicLiveCents'),
+      step2MicTunerWrap: document.getElementById('step2MicTunerWrap'),
+      step2MicNeedle: document.getElementById('step2MicNeedle'),
+      step2HoldPct: document.getElementById('step2HoldPct'),
+      step2HoldFill: document.getElementById('step2HoldFill'),
+      tagTitle: document.getElementById('tagTitle'),
+      tagSubtitle: document.getElementById('tagSubtitle'),
+      replayTagBtn: document.getElementById('replayTagBtn'),
+      holdVoicesBtn: document.getElementById('holdVoicesBtn'),
+      chordPillsRow: document.getElementById('chordPillsRow'),
+      quartetCards: document.getElementById('quartetCards'),
+      kathyPartLabel: document.getElementById('kathyPartLabel'),
+      step2LiveCents: document.getElementById('step2LiveCents'),
+      step2SliderHint: document.getElementById('step2SliderHint'),
+      step2AuditionBtn: document.getElementById('step2AuditionBtn'),
+      step2AuditionLabel: document.getElementById('step2AuditionLabel'),
+      step2SliderTrack: document.getElementById('step2SliderTrack'),
+      step2Thumb: document.getElementById('step2Thumb'),
+      step2TargetMarker: document.getElementById('step2TargetMarker'),
+      step2UserMarker: document.getElementById('step2UserMarker'),
+      step2Feedback: document.getElementById('step2Feedback'),
+      step2ScoreTitle: document.getElementById('step2ScoreTitle'),
+      step2CentsDetail: document.getElementById('step2CentsDetail'),
+      step2AngelBadge: document.getElementById('step2AngelBadge'),
+      step2GlideNote: document.getElementById('step2GlideNote'),
+      lockChordBtn: document.getElementById('lockChordBtn'),
+      replayResolvedBtn: document.getElementById('replayResolvedBtn'),
+      nextRoundBtn: document.getElementById('nextRoundBtn'),
+
+      // Finale
+      finaleRankBadge: document.getElementById('finaleRankBadge'),
+      finaleHeadline: document.getElementById('finaleHeadline'),
+      finaleMessage: document.getElementById('finaleMessage'),
+      finalOverall: document.getElementById('finalOverall'),
+      finalBestRing: document.getElementById('finalBestRing'),
+      finalChordAvg: document.getElementById('finalChordAvg'),
+      breakdownList: document.getElementById('breakdownList'),
+      playAgainBtn: document.getElementById('playAgainBtn'),
+      backHomeBtn: document.getElementById('backHomeBtn')
+    };
+
+    /* =========================================================================
+       5B. CUSTOM POINTER-EVENT SLIDER & EAR MODE HELPERS
+       ========================================================================= */
+    function sliderValToPct(val) {
+      return ((Math.max(-250, Math.min(250, val)) + 250) / 500) * 100;
+    }
+
+    function updateEarModeUI() {
+      if (state.earMode) {
+        el.earModeBtn.classList.add('active-toggle');
+        el.earModeBtn.textContent = '👂 Ear Mode';
+        el.step1LiveCents.classList.add('hidden');
+        el.step2LiveCents.classList.add('hidden');
+        el.step1MicLiveCents.classList.add('hidden');
+        el.step2MicLiveCents.classList.add('hidden');
+        el.step1MicTunerWrap.classList.add('hidden');
+        el.step2MicTunerWrap.classList.add('hidden');
+        el.step1SliderHint.textContent = 'Tune by Ear';
+        el.step2SliderHint.textContent = 'Listen for beating to vanish';
+      } else {
+        el.earModeBtn.classList.remove('active-toggle');
+        el.earModeBtn.textContent = '🎛️ Tuner Assist';
+        if (!state.step1Locked) {
+          el.step1LiveCents.classList.remove('hidden');
+          el.step1MicLiveCents.classList.remove('hidden');
+          el.step1MicTunerWrap.classList.remove('hidden');
+        }
+        if (!state.step2Locked) {
+          el.step2LiveCents.classList.remove('hidden');
+          el.step2MicLiveCents.classList.remove('hidden');
+          el.step2MicTunerWrap.classList.remove('hidden');
+        }
+        el.step1SliderHint.textContent = 'Tuner Assist Active';
+        el.step2SliderHint.textContent = 'Aim for 0¢';
+        updateLiveCentsDisplay();
+      }
+    }
+
+    let toastTimer = null;
+    function showMicToast(msg, duration = 4200) {
+      el.micToastText.textContent = msg;
+      el.micToast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.micToast.classList.add('hidden'), duration);
+    }
+
+    function resetMicTrackingUI(stepNum) {
+      state.micLastFreq = null;
+      state.micSteadyFrames = 0;
+      state.micAnchorFreq = null;
+      const orb = stepNum === 1 ? el.step1MicOrb : el.step2MicOrb;
+      const fill = stepNum === 1 ? el.step1HoldFill : el.step2HoldFill;
+      const pct = stepNum === 1 ? el.step1HoldPct : el.step2HoldPct;
+      const needle = stepNum === 1 ? el.step1MicNeedle : el.step2MicNeedle;
+      const liveCents = stepNum === 1 ? el.step1MicLiveCents : el.step2MicLiveCents;
+      orb.classList.remove('singing');
+      orb.style.transform = 'scale(1)';
+      fill.style.width = '0%';
+      pct.textContent = '0%';
+      needle.style.left = '50%';
+      liveCents.textContent = '—';
+    }
+
+    function updateInputModeUI() {
+      if (state.singMode) {
+        el.inputModeBtn.classList.add('active-toggle');
+        el.inputModeBtn.textContent = '🎤 Sing';
+      } else {
+        el.inputModeBtn.classList.remove('active-toggle');
+        el.inputModeBtn.textContent = '🎚️ Slide';
+      }
+      el.step1SliderControls.classList.toggle('hidden', state.singMode);
+      el.step1MicControls.classList.toggle('hidden', !state.singMode);
+      el.step2SliderControls.classList.toggle('hidden', state.singMode);
+      el.step2MicControls.classList.toggle('hidden', !state.singMode);
+      updateEarModeUI();
+    }
+
+    async function setSingMode(enabled) {
+      if (enabled) {
+        const res = await pitchDetector.requestPermission();
+        if (!res.ok) {
+          state.singMode = false;
+          updateInputModeUI();
+          showMicToast(res.reason, 5500);
+          return false;
+        }
+        state.singMode = true;
+        updateInputModeUI();
+        // Mute Kathy's synth voice so she hears her own real voice
+        audio.stopVoice('userStep1', 0.1);
+        audio.stopVoice('userStep2', 0.1);
+        state.step1Auditioning = false;
+        state.step2Auditioning = false;
+        updateStep1AuditionUI();
+        updateStep2TogglesUI();
+
+        if (!el.gameScreen.classList.contains('hidden')) {
+          if (state.step === 1 && !state.step1Locked) startMicListening(1);
+          else if (state.step === 2 && !state.step2Locked && !state.tagIsPlaying) startMicListening(2);
+        }
+        return true;
+      } else {
+        state.singMode = false;
+        pitchDetector.stop();
+        updateInputModeUI();
+        return true;
+      }
+    }
+
+    function startMicListening(stepNum) {
+      if (!state.singMode || !pitchDetector.isReady) return;
+      resetMicTrackingUI(stepNum);
+
+      const targetFreq = stepNum === 1
+        ? state.currentKey.freq
+        : state.targetFreqs[state.missingVoiceIdx];
+
+      const orb = stepNum === 1 ? el.step1MicOrb : el.step2MicOrb;
+      const statusEl = stepNum === 1 ? el.step1MicStatus : el.step2MicStatus;
+      const fill = stepNum === 1 ? el.step1HoldFill : el.step2HoldFill;
+      const pctEl = stepNum === 1 ? el.step1HoldPct : el.step2HoldPct;
+      const needle = stepNum === 1 ? el.step1MicNeedle : el.step2MicNeedle;
+      const liveCentsEl = stepNum === 1 ? el.step1MicLiveCents : el.step2MicLiveCents;
+
+      statusEl.textContent = stepNum === 1
+        ? `Sing "${state.currentKey.display}" now!`
+        : `Sing your ${VOICE_PARTS[state.missingVoiceIdx]} "Ahh" now!`;
+
+      pitchDetector.start(({ freq, rms }) => {
+        if ((stepNum === 1 && state.step1Locked) || (stepNum === 2 && state.step2Locked)) {
+          pitchDetector.stop();
+          return;
+        }
+
+        const scale = 1 + Math.min(0.22, rms * 2.2);
+        orb.style.transform = `scale(${scale.toFixed(3)})`;
+
+        if (!freq) {
+          orb.classList.remove('singing');
+          state.micSteadyFrames = Math.max(0, state.micSteadyFrames - 2);
+          const p = Math.round((state.micSteadyFrames / state.micSteadyTargetFrames) * 100);
+          fill.style.width = `${p}%`;
+          pctEl.textContent = `${p}%`;
+          return;
+        }
+
+        orb.classList.add('singing');
+        state.micLastFreq = freq;
+
+        // Update live tuner (shown only in Tuner Assist mode)
+        const err = freqToCentsError(freq, targetFreq);
+        const clampedErr = Math.max(-150, Math.min(150, err));
+        needle.style.left = `${((clampedErr + 150) / 300) * 100}%`;
+        const rErr = Math.round(err);
+        liveCentsEl.textContent = rErr === 0 ? '0¢ ✓' : `${rErr > 0 ? '+' : ''}${rErr}¢`;
+
+        // Stability check: hold within ±22¢ of anchor pitch to auto-lock
+        if (!state.micAnchorFreq) {
+          state.micAnchorFreq = freq;
+          state.micSteadyFrames = 1;
+        } else {
+          const drift = Math.abs(freqToCentsError(freq, state.micAnchorFreq));
+          if (drift <= 22) {
+            // Smoothly average anchor so tiny vibrato stays rock solid
+            state.micAnchorFreq = state.micAnchorFreq * 0.85 + freq * 0.15;
+            state.micSteadyFrames += 1;
+            statusEl.textContent = 'Holding steady... keep singing!';
+          } else {
+            state.micAnchorFreq = freq;
+            state.micSteadyFrames = Math.max(0, state.micSteadyFrames - 3);
+            statusEl.textContent = 'Listening to your voice...';
+          }
+        }
+
+        const p = Math.min(100, Math.round((state.micSteadyFrames / state.micSteadyTargetFrames) * 100));
+        fill.style.width = `${p}%`;
+        pctEl.textContent = `${p}%`;
+
+        if (state.micSteadyFrames >= state.micSteadyTargetFrames) {
+          pitchDetector.stop();
+          if (stepNum === 1) lockStep1Pitch();
+          else lockStep2Chord();
+        }
+      });
+    }
+
+    function updateLiveCentsDisplay() {
+      if (state.earMode) return;
+      if (state.step === 1 && state.currentKey) {
+        const err = Math.round(freqToCentsError(getStep1UserFreq(), state.currentKey.freq));
+        el.step1LiveCents.textContent = err === 0 ? '0¢ ✓' : `${err > 0 ? '+' : ''}${err}¢`;
+      } else if (state.step === 2 && state.targetFreqs.length) {
+        const err = Math.round(freqToCentsError(getStep2UserFreq(), state.targetFreqs[state.missingVoiceIdx]));
+        el.step2LiveCents.textContent = err === 0 ? '0¢ ✓' : `${err > 0 ? '+' : ''}${err}¢`;
+      }
+    }
+
+    function setStep1SliderValue(val) {
+      const clamped = Math.max(-250, Math.min(250, val));
+      state.step1SliderVal = clamped;
+      el.step1Thumb.style.left = `${sliderValToPct(clamped)}%`;
+      el.step1SliderTrack.setAttribute('aria-valuenow', Math.round(clamped));
+      updateLiveCentsDisplay();
+    }
+
+    function setStep2SliderValue(val) {
+      const clamped = Math.max(-250, Math.min(250, val));
+      state.step2SliderVal = clamped;
+      el.step2Thumb.style.left = `${sliderValToPct(clamped)}%`;
+      el.step2SliderTrack.setAttribute('aria-valuenow', Math.round(clamped));
+      updateLiveCentsDisplay();
+    }
+
+    function bindPointerSlider(trackEl, onChange, isLockedFn) {
+      let dragging = false;
+      let lastTick = 0;
+
+      function updateFromPointer(e) {
+        const rect = trackEl.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const val = -250 + ratio * 500;
+        const tick = Math.round(val / 25);
+        if (tick !== lastTick) {
+          lastTick = tick;
+          triggerHaptic(6);
+        }
+        onChange(val);
+      }
+
+      trackEl.addEventListener('pointerdown', (e) => {
+        if (isLockedFn()) return;
+        e.preventDefault();
+        dragging = true;
+        trackEl.classList.add('dragging');
+        trackEl.setPointerCapture(e.pointerId);
+        updateFromPointer(e);
+      });
+
+      trackEl.addEventListener('pointermove', (e) => {
+        if (!dragging || isLockedFn()) return;
+        e.preventDefault();
+        updateFromPointer(e);
+      });
+
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        trackEl.classList.remove('dragging');
+      };
+      trackEl.addEventListener('pointerup', endDrag);
+      trackEl.addEventListener('pointercancel', endDrag);
+    }
+
+    /* =========================================================================
+       6. SCREEN & ROUND FLOW
+       ========================================================================= */
+    function showScreen(name) {
+      clearTimers();
+      pitchDetector.stop();
+      audio.stopAll(0.18);
+      visBloomTarget = 0.2;
+
+      el.titleScreen.classList.toggle('hidden', name !== 'title');
+      el.gameScreen.classList.toggle('hidden', name !== 'game');
+      el.finaleScreen.classList.toggle('hidden', name !== 'finale');
+
+      if (name === 'game') {
+        requestAnimationFrame(resizeVisualizer);
+      }
+    }
+
+    function startNewGame() {
+      audio.init();
+      state.roundIndex = 0;
+      state.history = [];
+      state.voiceDeck = [];
+      state.keyDeck = [];
+      state.tagDeck = [];
+      state.lastVoiceIdx = -1;
+      el.runningScore.textContent = '—';
+      showScreen('game');
+      startRound();
+    }
+
+    function updateRunningScore() {
+      if (!state.history.length) {
+        el.runningScore.textContent = '—';
+        return;
+      }
+      const avg = Math.round(
+        state.history.reduce((sum, r) => sum + (r.pipeScore + r.chordScore) / 2, 0) / state.history.length
+      );
+      el.runningScore.textContent = `${avg}%`;
+    }
+
+    function startRound() {
+      clearTimers();
+      pitchDetector.stop();
+      audio.stopAll(0.15);
+
+      state.roundIndex += 1;
+      state.step = 1;
+      state.currentKey = drawFromDeck('keyDeck', KEYS);
+      state.currentTag = drawFromDeck('tagDeck', BARBERSHOP_TAGS);
+      state.roundBaseFreq = state.currentKey.bassBase;
+      state.missingVoiceIdx = drawNextVoiceIdx();
+
+      const finalStep = state.currentTag.steps[state.currentTag.steps.length - 1];
+      state.targetFreqs = finalStep.ratios.map((r) => state.roundBaseFreq * r);
+
+      el.roundBadge.textContent = `Round ${state.roundIndex} of ${state.totalRounds}`;
+      el.stepBadge.textContent = 'Step 1: Pitch Pipe';
+      el.pipeKeyLabel.textContent = state.currentKey.display;
+      el.visualizerCaption.textContent = `Key of ${state.currentKey.display}`;
+      visBloomTarget = 0.2;
+
+      // Reset Step 1
+      state.step1Locked = false;
+      state.step1Auditioning = false;
+      state.step1OffsetCents = randomStartOffset(55, 175);
+
+      el.step1SliderTrack.classList.remove('disabled');
+      setStep1SliderValue(0);
+      el.step1TargetMarker.classList.add('hidden');
+      el.step1UserMarker.classList.add('hidden');
+      el.step1Feedback.classList.add('hidden');
+      el.replayPipeBtn.classList.remove('hidden');
+      el.lockPitchBtn.classList.remove('hidden');
+      el.goToStep2Btn.classList.add('hidden');
+      updateStep1AuditionUI();
+      updateInputModeUI();
+      resetMicTrackingUI(1);
+
+      el.step1Area.classList.remove('hidden');
+      el.step2Area.classList.add('hidden');
+
+      addTimer(() => triggerPitchPipe(), 260);
+    }
+
+    /* =========================================================================
+       7. STEP 1 — PITCH PIPE LOGIC
+       ========================================================================= */
+    function triggerPitchPipe() {
+      if (state.step1Auditioning) {
+        setStep1Audition(false);
+      }
+      pitchDetector.stop();
+      if (state.singMode) {
+        resetMicTrackingUI(1);
+        el.step1MicStatus.textContent = `Listening to Pitch Pipe (${state.currentKey.display})...`;
+      }
+      el.blowPipeBtn.classList.add('blowing');
+      el.visualizerCaption.textContent = `Pitch Pipe: ${state.currentKey.display}`;
+      visBloomTarget = 0.45;
+      audio.playPitchPipe(state.currentKey.freq, 1.45);
+      addTimer(() => {
+        el.blowPipeBtn.classList.remove('blowing');
+        if (!state.step1Locked) {
+          visBloomTarget = 0.2;
+          if (state.singMode) startMicListening(1);
+        }
+      }, 1500);
+    }
+
+    function getStep1UserFreq() {
+      if (state.singMode && state.micLastFreq) {
+        return state.micAnchorFreq || state.micLastFreq;
+      }
+      return centsToFreq(state.currentKey.freq, state.step1OffsetCents + state.step1SliderVal);
+    }
+
+    function updateStep1AuditionUI() {
+      if (state.step1Auditioning) {
+        el.step1AuditionBtn.classList.add('active-toggle');
+        el.step1AuditionLabel.textContent = 'Hear Voice: ON';
+      } else {
+        el.step1AuditionBtn.classList.remove('active-toggle');
+        el.step1AuditionLabel.textContent = 'Hear Voice: OFF';
+      }
+    }
+
+    function setStep1Audition(on) {
+      state.step1Auditioning = on;
+      updateStep1AuditionUI();
+      if (on) {
+        audio.startVoice('userStep1', getStep1UserFreq(), { gain: 0.24, pan: 0, vibrato: false });
+        el.visualizerCaption.textContent = 'Matching Pitch Pipe...';
+      } else {
+        audio.stopVoice('userStep1', 0.14);
+      }
+    }
+
+    function lockStep1Pitch() {
+      if (state.step1Locked) return;
+      if (state.singMode && !state.micLastFreq) {
+        showMicToast('Sing your note into the microphone first — or tap 🎚️ Slide at the top!', 3200);
+        return;
+      }
+      pitchDetector.stop();
+      state.step1Locked = true;
+      el.step1SliderTrack.classList.add('disabled');
+      setStep1Audition(false);
+      triggerHaptic(18);
+
+      const userFreq = getStep1UserFreq();
+      const targetFreq = state.currentKey.freq;
+      const centsErr = freqToCentsError(userFreq, targetFreq);
+      const absErr = Math.abs(centsErr);
+      const score = scoreFromCents(absErr);
+
+      state.step1Score = score;
+      state.step1CentsError = centsErr;
+
+      const targetVal = -state.step1OffsetCents;
+      el.step1UserMarker.style.left = `${sliderValToPct(state.step1SliderVal)}%`;
+      el.step1TargetMarker.style.left = `${sliderValToPct(targetVal)}%`;
+      el.step1UserMarker.classList.remove('hidden');
+      el.step1TargetMarker.classList.remove('hidden');
+      el.step1LiveCents.classList.add('hidden');
+
+      let praise = 'Nice Ear!';
+      if (absErr <= 4) {
+        praise = 'Pitch Perfect!';
+        visBloomTarget = 0.85;
+        triggerHaptic([25, 45, 35]);
+      } else if (absErr <= 12) {
+        praise = 'Spot On!';
+        visBloomTarget = 0.45;
+      } else if (absErr <= 30) {
+        praise = 'Very Close!';
+      }
+
+      el.step1ScoreTitle.textContent = `${score}% — ${praise}`;
+      el.step1CentsDetail.textContent = `${formatCents(centsErr)} from ${state.currentKey.display}`;
+      el.step1Feedback.classList.remove('hidden');
+
+      el.replayPipeBtn.classList.add('hidden');
+      el.lockPitchBtn.classList.add('hidden');
+      el.goToStep2Btn.classList.remove('hidden');
+
+      // Brief confirmation chime on the true tonic
+      audio.playPitchPipe(targetFreq, 0.85);
+    }
+
+    /* =========================================================================
+       8. STEP 2 & 3 — BARBERSHOP TAG PROGRESSION & 4-PART HARMONY TUNING
+       ========================================================================= */
+    function enterStep2() {
+      clearTimers();
+      pitchDetector.stop();
+      audio.stopAll(0.16);
+
+      state.step = 2;
+      state.step2Locked = false;
+      state.step2Sustain3 = true;
+      state.step2Auditioning = false;
+      state.step2OffsetCents = randomStartOffset(55, 165);
+
+      el.stepBadge.textContent = `Step 2: Sing ${VOICE_PARTS[state.missingVoiceIdx]}`;
+      el.tagTitle.textContent = `${state.currentTag.name} in ${state.currentKey.display}`;
+      el.tagSubtitle.textContent = state.currentTag.subtitle;
+      el.kathyPartLabel.textContent = `Your Part: ${VOICE_PARTS[state.missingVoiceIdx]}`;
+      el.step2MicPartLabel.textContent = `Your Part: ${VOICE_PARTS[state.missingVoiceIdx]}`;
+
+      el.step1Area.classList.add('hidden');
+      el.step2Area.classList.remove('hidden');
+
+      el.step2SliderTrack.classList.remove('disabled');
+      setStep2SliderValue(0);
+      el.step2TargetMarker.classList.add('hidden');
+      el.step2UserMarker.classList.add('hidden');
+      el.step2Feedback.classList.add('hidden');
+      el.step2AngelBadge.classList.add('hidden');
+      el.step2GlideNote.classList.add('hidden');
+
+      el.replayTagBtn.classList.remove('hidden');
+      el.lockChordBtn.classList.remove('hidden');
+      el.replayResolvedBtn.classList.add('hidden');
+      el.nextRoundBtn.classList.add('hidden');
+
+      renderChordPills(-1, false);
+      renderQuartetCards(false, true);
+      updateStep2TogglesUI();
+      updateInputModeUI();
+      resetMicTrackingUI(2);
+
+      // Play the full 4-part Barbershop Tag leading into the 3-voice sustain!
+      playTagProgression();
+    }
+
+    function renderChordPills(activeIdx, isLocked) {
+      const steps = state.currentTag.steps;
+      el.chordPillsRow.innerHTML = steps
+        .map((st, idx) => {
+          const isActive = idx === activeIdx;
+          const isPast = idx < activeIdx;
+          let cls = 'bg-emerald-950/70 border-emerald-500/20 text-emerald-200/60';
+          if (isLocked && st.isTarget) {
+            cls = 'bg-amber-300/30 border-amber-200 text-amber-100 shadow-[0_0_16px_rgba(248,217,142,0.45)]';
+          } else if (isActive) {
+            cls = 'bg-amber-400/25 border-amber-300 text-amber-100 scale-105';
+          } else if (isPast) {
+            cls = 'bg-emerald-800/60 border-emerald-400/35 text-emerald-100';
+          }
+          const arrow = idx < steps.length - 1 ? '<span class="text-amber-300/40 text-xs mx-0.5">→</span>' : '';
+          return `<span class="px-2.5 py-1 rounded-full border text-xs font-semibold transition-all duration-200 ${cls}">${st.label}</span>${arrow}`;
+        })
+        .join('');
+    }
+
+    function renderQuartetCards(isLocked, isFullTagPlaying) {
+      el.quartetCards.innerHTML = STAGE_ORDER.map((voiceIdx) => {
+        const name = VOICE_PARTS[voiceIdx];
+        const isKathy = voiceIdx === state.missingVoiceIdx;
+
+        let cardClass = 'bg-emerald-950/60 border-emerald-400/25';
+        let badge = 'Singing';
+        let badgeColor = 'text-emerald-300/80';
+
+        if (isLocked) {
+          cardClass = 'bg-amber-400/20 border-amber-300/75 shadow-[0_0_18px_rgba(232,188,98,0.28)]';
+          badge = isKathy ? '✨ Locked!' : '✨ Ringing';
+          badgeColor = 'text-amber-200';
+        } else if (isKathy && isFullTagPlaying) {
+          cardClass = 'bg-amber-400/15 border-amber-300/55';
+          badge = 'Lead-In';
+          badgeColor = 'text-amber-200';
+        } else if (isKathy) {
+          cardClass = 'bg-amber-400/20 border-amber-300 border-dashed shadow-[0_0_16px_rgba(232,188,98,0.2)]';
+          badge = 'Your Part!';
+          badgeColor = 'text-amber-200 font-bold';
+        }
+
+        return `
+          <div class="rounded-xl sm:rounded-2xl p-2 sm:p-3 border transition-all duration-300 text-center sm:text-left ${cardClass}">
+            <div class="font-serif-stage text-xs sm:text-base font-bold text-amber-100 leading-tight">${name}</div>
+            <div class="text-[9px] sm:text-[10px] uppercase tracking-wider mt-0.5 ${badgeColor}">${badge}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function playTagProgression() {
+      clearTimers();
+      pitchDetector.stop();
+      audio.stopAll(0.12);
+      state.tagIsPlaying = true;
+      visBloomTarget = 0.35;
+      if (state.singMode) {
+        resetMicTrackingUI(2);
+        el.step2MicStatus.textContent = 'Quartet singing the tag lead-in... get ready!';
+      }
+
+      const steps = state.currentTag.steps;
+      let elapsed = 0;
+
+      // Play each setup chord with all 4 voices singing together
+      steps.forEach((stepObj, sIdx) => {
+        if (stepObj.isTarget) {
+          addTimer(() => {
+            state.tagIsPlaying = false;
+            renderChordPills(sIdx, false);
+            renderQuartetCards(false, false);
+            el.visualizerCaption.textContent = `Step in on ${VOICE_PARTS[state.missingVoiceIdx]}!`;
+            visBloomTarget = 0.28;
+
+            // Sustain the 3 accompaniment voices on the final target chord
+            audio.stopAll(0.14);
+            if (state.step2Sustain3) {
+              startAccompanimentVoices();
+            }
+            if (state.singMode) {
+              // Listen to Kathy's real singing voice!
+              startMicListening(2);
+            } else {
+              // Start Kathy's synth voice so she hears herself against the 3 voices
+              ensureUserStep2Voice(true);
+            }
+          }, elapsed);
+        } else {
+          addTimer(() => {
+            renderChordPills(sIdx, false);
+            renderQuartetCards(false, true);
+            el.visualizerCaption.textContent = `Quartet singing ${stepObj.label}...`;
+            const freqs = stepObj.ratios.map((r) => state.roundBaseFreq * r);
+            freqs.forEach((f, vIdx) => {
+              const id = `tagV${vIdx}`;
+              if (audio.activeVoices.has(id)) {
+                audio.glideVoiceFreq(id, f, 0.14);
+              } else {
+                audio.startVoice(id, f, { gain: 0.19, pan: VOICE_PAN[vIdx], vibrato: true, attack: 0.12 });
+              }
+            });
+          }, elapsed);
+          elapsed += stepObj.duration;
+        }
+      });
+    }
+
+    function startAccompanimentVoices() {
+      state.targetFreqs.forEach((f, vIdx) => {
+        if (vIdx === state.missingVoiceIdx) return;
+        audio.startVoice(`accomp${vIdx}`, f, {
+          gain: 0.20,
+          pan: VOICE_PAN[vIdx],
+          vibrato: true,
+          attack: 0.16
+        });
+      });
+    }
+
+    function stopAccompanimentVoices() {
+      [0, 1, 2, 3].forEach((vIdx) => {
+        if (vIdx !== state.missingVoiceIdx) {
+          audio.stopVoice(`accomp${vIdx}`, 0.16);
+        }
+      });
+    }
+
+    function getStep2UserFreq() {
+      if (state.singMode && state.micLastFreq) {
+        return state.micAnchorFreq || state.micLastFreq;
+      }
+      const targetFreq = state.targetFreqs[state.missingVoiceIdx];
+      return centsToFreq(targetFreq, state.step2OffsetCents + state.step2SliderVal);
+    }
+
+    function updateStep2TogglesUI() {
+      if (state.step2Sustain3) {
+        el.holdVoicesBtn.classList.add('active-toggle');
+        el.holdVoicesBtn.textContent = '🔊 3 Voices: ON';
+      } else {
+        el.holdVoicesBtn.classList.remove('active-toggle');
+        el.holdVoicesBtn.textContent = '🔇 3 Voices: OFF';
+      }
+
+      if (state.step2Auditioning) {
+        el.step2AuditionBtn.classList.add('active-toggle');
+        el.step2AuditionLabel.textContent = 'My "Ahh": ON';
+      } else {
+        el.step2AuditionBtn.classList.remove('active-toggle');
+        el.step2AuditionLabel.textContent = 'My "Ahh": OFF';
+      }
+    }
+
+    function ensureUserStep2Voice(on) {
+      state.step2Auditioning = on;
+      updateStep2TogglesUI();
+      if (on) {
+        audio.startVoice('userStep2', getStep2UserFreq(), {
+          gain: 0.24,
+          pan: VOICE_PAN[state.missingVoiceIdx],
+          vibrato: false,
+          attack: 0.12
+        });
+      } else {
+        audio.stopVoice('userStep2', 0.14);
+      }
+    }
+
+    function lockStep2Chord() {
+      if (state.step2Locked) return;
+      if (state.singMode && !state.micLastFreq) {
+        showMicToast('Sing your missing part first — or switch to 🎚️ Slide at the top!', 3200);
+        return;
+      }
+      clearTimers();
+      pitchDetector.stop();
+      state.step2Locked = true;
+      state.step = 3;
+      el.step2SliderTrack.classList.add('disabled');
+      el.step2LiveCents.classList.add('hidden');
+      el.step2MicLiveCents.classList.add('hidden');
+      triggerHaptic(20);
+
+      // Make sure all 3 accompaniment voices + Kathy's submitted pitch are sounding for the reveal
+      if (!state.step2Sustain3) {
+        state.step2Sustain3 = true;
+        updateStep2TogglesUI();
+      }
+      if (!audio.activeVoices.has(`accomp${(state.missingVoiceIdx + 1) % 4}`)) {
+        startAccompanimentVoices();
+      }
+      if (!audio.activeVoices.has('userStep2')) {
+        audio.startVoice('userStep2', getStep2UserFreq(), {
+          gain: 0.24,
+          pan: VOICE_PAN[state.missingVoiceIdx],
+          vibrato: false,
+          attack: 0.12
+        });
+      }
+
+      const userFreq = getStep2UserFreq();
+      const targetFreq = state.targetFreqs[state.missingVoiceIdx];
+      const centsErr = freqToCentsError(userFreq, targetFreq);
+      const absErr = Math.abs(centsErr);
+      const score = scoreFromCents(absErr);
+
+      state.step2Score = score;
+      state.step2CentsError = centsErr;
+
+      state.history.push({
+        round: state.roundIndex,
+        key: state.currentKey.display,
+        tagName: state.currentTag.name,
+        part: VOICE_PARTS[state.missingVoiceIdx],
+        pipeScore: state.step1Score,
+        chordScore: score,
+        chordCents: centsErr
+      });
+      updateRunningScore();
+
+      // Show markers on slider
+      const targetVal = -state.step2OffsetCents;
+      el.step2UserMarker.style.left = `${sliderValToPct(state.step2SliderVal)}%`;
+      el.step2TargetMarker.style.left = `${sliderValToPct(targetVal)}%`;
+      el.step2UserMarker.classList.remove('hidden');
+      el.step2TargetMarker.classList.remove('hidden');
+
+      let headline = 'Good Ear!';
+      if (absErr <= 3) headline = 'PITCH PERFECT!';
+      else if (absErr <= 8) headline = 'RINGING CHORD!';
+      else if (absErr <= 18) headline = 'SWEET HARMONY!';
+      else if (absErr <= 35) headline = 'SO CLOSE!';
+
+      el.step2ScoreTitle.textContent = `${score}% — ${headline}`;
+      el.step2CentsDetail.textContent = `${VOICE_PARTS[state.missingVoiceIdx]}: ${formatCents(centsErr)}`;
+      el.step2Feedback.classList.remove('hidden');
+
+      el.replayTagBtn.classList.add('hidden');
+      el.lockChordBtn.classList.add('hidden');
+      el.replayResolvedBtn.classList.remove('hidden');
+      el.nextRoundBtn.classList.remove('hidden');
+      el.nextRoundBtn.textContent =
+        state.roundIndex >= state.totalRounds ? "Director's Scorecard 🏆" : 'Next Round →';
+
+      if (absErr <= 12) {
+        // Nailed it! Gently lock into exact Just Intonation and linger ~3.5s
+        audio.glideVoiceFreq('userStep2', targetFreq, 0.22);
+        renderChordPills(state.currentTag.steps.length - 1, true);
+        renderQuartetCards(true, false);
+        visBloomTarget = 1.0;
+        triggerHaptic([30, 50, 40]);
+
+        if (absErr <= 5) {
+          // Ethereal "Angel Voice" overtone shimmer for ±5¢ ring!
+          el.step2AngelBadge.classList.remove('hidden');
+          audio.playAngelOvertone(state.roundBaseFreq, 3.3);
+          el.visualizerCaption.textContent = '✨ Angel Voice Overtone Ringing! ✨';
+        } else {
+          el.visualizerCaption.textContent = '✨ Ringing in Pure Just Intonation ✨';
+        }
+
+        addTimer(() => {
+          audio.stopAll(0.65);
+          visBloomTarget = 0.22;
+        }, 3500);
+      } else {
+        // Hold submitted note 0.8s, then smoothly glide into Just Intonation and linger 3s
+        el.step2GlideNote.classList.remove('hidden');
+        el.visualizerCaption.textContent = 'Listening to your note...';
+
+        addTimer(() => {
+          el.visualizerCaption.textContent = 'Gliding into Pure Just Intonation...';
+          audio.glideVoiceFreq('userStep2', targetFreq, 0.85);
+          el.step2UserMarker.style.transition = 'left 0.85s ease-in-out';
+          el.step2UserMarker.style.left = `${sliderValToPct(targetVal)}%`;
+
+          addTimer(() => {
+            renderChordPills(state.currentTag.steps.length - 1, true);
+            renderQuartetCards(true, false);
+            visBloomTarget = 1.0;
+            el.visualizerCaption.textContent = '✨ Ahh... hear it lock & ring! ✨';
+            el.step2UserMarker.style.transition = 'left 0.15s ease';
+          }, 850);
+
+          addTimer(() => {
+            audio.stopAll(0.65);
+            visBloomTarget = 0.22;
+          }, 3850);
+        }, 800);
+      }
+    }
+
+    function replayResolvedChord() {
+      clearTimers();
+      audio.stopAll(0.12);
+      visBloomTarget = 1.0;
+      el.visualizerCaption.textContent = '✨ Pure Just Intonation Ring ✨';
+      state.targetFreqs.forEach((f, vIdx) => {
+        audio.startVoice(`ring${vIdx}`, f, {
+          gain: 0.21,
+          pan: VOICE_PAN[vIdx],
+          vibrato: vIdx !== state.missingVoiceIdx,
+          attack: 0.18
+        });
+      });
+      audio.playAngelOvertone(state.roundBaseFreq, 2.8);
+      addTimer(() => {
+        audio.stopAll(0.55);
+        visBloomTarget = 0.22;
+      }, 2900);
+    }
+
+    /* =========================================================================
+       9. FINALE — DIRECTOR'S SCORECARD
+       ========================================================================= */
+    function showFinale() {
+      showScreen('finale');
+      const total = state.history.length || 1;
+      const chordAvg = Math.round(state.history.reduce((s, r) => s + r.chordScore, 0) / total);
+      const overall = Math.round(
+        state.history.reduce((s, r) => s + (r.pipeScore + r.chordScore) / 2, 0) / total
+      );
+      const bestRing = Math.max(...state.history.map((r) => r.chordScore));
+
+      el.finalOverall.textContent = `${overall}%`;
+      el.finalBestRing.textContent = `${bestRing}%`;
+      el.finalChordAvg.textContent = `${chordAvg}%`;
+
+      if (overall >= 92) {
+        el.finaleRankBadge.textContent = '★ Sweet Adelines Master Director — Gold Medal ★';
+        el.finaleHeadline.textContent = 'Gold Medal Ear, Kathy!';
+        el.finaleMessage.textContent =
+          'That is pure Master Director magic — every chord rang like an Oregon Spirit Chorus championship performance!';
+      } else if (overall >= 80) {
+        el.finaleRankBadge.textContent = '★ Sweet Adelines Master Director ★';
+        el.finaleHeadline.textContent = 'Standing Ovation, Kathy!';
+        el.finaleMessage.textContent =
+          'Your ear locked those barbershop tags right into the overtones. Oregon Spirit Chorus would be beaming with pride!';
+      } else {
+        el.finaleRankBadge.textContent = '★ Oregon Spirit Chorus Star ★';
+        el.finaleHeadline.textContent = 'Encore! Bravo, Kathy!';
+        el.finaleMessage.textContent =
+          'Thank you for bringing so much music and harmony to everyone around you — ready to sing another set?';
+      }
+
+      el.breakdownList.innerHTML = state.history
+        .map((r) => {
+          const centsStr = Math.round(r.chordCents) === 0
+            ? '0¢'
+            : `${r.chordCents > 0 ? '+' : ''}${Math.round(r.chordCents)}¢`;
+          return `
+            <div class="flex items-center justify-between gap-2 py-1.5 border-b border-emerald-400/10 last:border-b-0">
+              <div class="truncate">
+                <span class="text-amber-200 font-semibold">R${r.round} (${r.key})</span>
+                <span class="text-emerald-100/80">• ${r.part}</span>
+                <span class="text-emerald-200/55 text-[11px] hidden sm:inline"> — ${r.tagName}</span>
+              </div>
+              <div class="shrink-0 font-mono text-xs">
+                <span class="text-amber-300 font-bold">${r.chordScore}%</span>
+                <span class="text-emerald-200/65 ml-1">(${centsStr})</span>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      // Play a celebratory ringing B♭ Barbershop 7th chord on the scorecard
+      const base = 233.08;
+      [1, 5 / 4, 3 / 2, 7 / 4].forEach((r, idx) => {
+        audio.startVoice(`finale${idx}`, base * r, {
+          gain: 0.19,
+          pan: VOICE_PAN[idx],
+          vibrato: true,
+          attack: 0.25
+        });
+      });
+      audio.playAngelOvertone(base, 2.8);
+      addTimer(() => audio.stopAll(0.75), 2900);
+    }
+
+    /* =========================================================================
+       10. EVENT LISTENERS & CONTROLS
+       ========================================================================= */
+    el.homeBtn.addEventListener('click', () => showScreen('title'));
+    el.backHomeBtn.addEventListener('click', () => showScreen('title'));
+    el.startGameBtn.addEventListener('click', () => {
+      state.singMode = false;
+      updateInputModeUI();
+      startNewGame();
+    });
+    el.startSingBtn.addEventListener('click', async () => {
+      const ok = await setSingMode(true);
+      if (ok) {
+        showMicToast('🎤 Mic Ready! Hold a steady "Ahh" to lock — headphones give the cleanest ring!', 4800);
+      }
+      startNewGame();
+    });
+    el.playAgainBtn.addEventListener('click', startNewGame);
+
+    el.inputModeBtn.addEventListener('click', async () => {
+      triggerHaptic(10);
+      const next = !state.singMode;
+      const ok = await setSingMode(next);
+      if (next && ok) {
+        showMicToast('🎤 Switched to Sing Mode! Sing close to the phone or use headphones.', 3500);
+      }
+    });
+
+    el.earModeBtn.addEventListener('click', () => {
+      state.earMode = !state.earMode;
+      triggerHaptic(10);
+      updateEarModeUI();
+    });
+
+    el.muteBtn.addEventListener('click', () => {
+      audio.init();
+      const muted = !audio.isMuted;
+      audio.setMuted(muted);
+      el.volIconOn.classList.toggle('hidden', muted);
+      el.volIconOff.classList.toggle('hidden', !muted);
+    });
+
+    el.volumeSlider.addEventListener('input', (e) => {
+      audio.init();
+      const v = parseFloat(e.target.value);
+      audio.setVolume(v);
+      if (v > 0 && audio.isMuted) {
+        audio.setMuted(false);
+        el.volIconOn.classList.remove('hidden');
+        el.volIconOff.classList.add('hidden');
+      }
+    });
+
+    // Test Sound button on Welcome Screen: rings a pure 4:5:6:7 B♭ Barbershop 7th
+    el.testSoundBtn.addEventListener('click', () => {
+      clearTimers();
+      audio.stopAll(0.1);
+      el.testSoundLabel.textContent = 'Ringing B♭7...';
+      const base = 233.08;
+      [1, 5 / 4, 3 / 2, 7 / 4].forEach((r, idx) => {
+        audio.startVoice(`test${idx}`, base * r, {
+          gain: 0.21,
+          pan: VOICE_PAN[idx],
+          vibrato: true,
+          attack: 0.18
+        });
+      });
+      audio.playAngelOvertone(base, 2.2);
+      addTimer(() => {
+        audio.stopAll(0.5);
+        el.testSoundLabel.textContent = 'Test Sound';
+      }, 2200);
+    });
+
+    // Step 1 Controls
+    el.blowPipeBtn.addEventListener('click', triggerPitchPipe);
+    el.replayPipeBtn.addEventListener('click', triggerPitchPipe);
+
+    el.step1AuditionBtn.addEventListener('click', () => {
+      if (state.step1Locked) return;
+      setStep1Audition(!state.step1Auditioning);
+    });
+
+    bindPointerSlider(
+      el.step1SliderTrack,
+      (val) => {
+        setStep1SliderValue(val);
+        if (!state.step1Auditioning) setStep1Audition(true);
+        audio.setVoiceFreq('userStep1', getStep1UserFreq());
+      },
+      () => state.step1Locked
+    );
+
+    el.lockPitchBtn.addEventListener('click', lockStep1Pitch);
+    el.goToStep2Btn.addEventListener('click', enterStep2);
+
+    // Step 2 & 3 Controls
+    el.replayTagBtn.addEventListener('click', () => {
+      if (state.step2Locked) return;
+      playTagProgression();
+    });
+
+    el.holdVoicesBtn.addEventListener('click', () => {
+      if (state.step2Locked) return;
+      state.step2Sustain3 = !state.step2Sustain3;
+      updateStep2TogglesUI();
+      if (state.step2Sustain3) startAccompanimentVoices();
+      else stopAccompanimentVoices();
+    });
+
+    el.step2AuditionBtn.addEventListener('click', () => {
+      if (state.step2Locked) return;
+      ensureUserStep2Voice(!state.step2Auditioning);
+    });
+
+    bindPointerSlider(
+      el.step2SliderTrack,
+      (val) => {
+        setStep2SliderValue(val);
+        if (!state.step2Auditioning) {
+          ensureUserStep2Voice(true);
+        } else {
+          audio.setVoiceFreq('userStep2', getStep2UserFreq());
+        }
+      },
+      () => state.step2Locked
+    );
+
+    el.lockChordBtn.addEventListener('click', lockStep2Chord);
+    el.replayResolvedBtn.addEventListener('click', replayResolvedChord);
+    el.nextRoundBtn.addEventListener('click', () => {
+      if (state.roundIndex >= state.totalRounds) showFinale();
+      else startRound();
+    });
+
+    // Fine-Tune Nudge Buttons with Press-and-Hold Auto-Repeat
+    function applyNudge(step, delta) {
+      if (step === 1 && !state.step1Locked) {
+        setStep1SliderValue(state.step1SliderVal + delta);
+        if (!state.step1Auditioning) setStep1Audition(true);
+        audio.setVoiceFreq('userStep1', getStep1UserFreq());
+        triggerHaptic(6);
+      } else if (step === 2 && !state.step2Locked) {
+        setStep2SliderValue(state.step2SliderVal + delta);
+        if (!state.step2Auditioning) ensureUserStep2Voice(true);
+        else audio.setVoiceFreq('userStep2', getStep2UserFreq());
+        triggerHaptic(6);
+      }
+    }
+
+    document.querySelectorAll('.nudge-btn').forEach((btn) => {
+      const step = parseInt(btn.dataset.step, 10);
+      const delta = parseFloat(btn.dataset.nudge);
+      let holdTimeout = null;
+      let holdInterval = null;
+
+      const stopHold = () => {
+        clearTimeout(holdTimeout);
+        clearInterval(holdInterval);
+      };
+
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        applyNudge(step, delta);
+        holdTimeout = setTimeout(() => {
+          holdInterval = setInterval(() => applyNudge(step, delta), 75);
+        }, 320);
+      });
+      btn.addEventListener('pointerup', stopHold);
+      btn.addEventListener('pointerleave', stopHold);
+      btn.addEventListener('pointercancel', stopHold);
+    });
+
+    // Keyboard Left/Right Arrow Fine Tuning
+    window.addEventListener('keydown', (e) => {
+      if (el.gameScreen.classList.contains('hidden')) return;
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const delta = (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 5 : 1);
+
+      if (state.step === 1 && !state.step1Locked) {
+        e.preventDefault();
+        applyNudge(1, delta);
+      } else if (state.step === 2 && !state.step2Locked) {
+        e.preventDefault();
+        applyNudge(2, delta);
+      }
+    });
+
+    // Window resize & initialization
+    window.addEventListener('resize', () => {
+      resizeStarfield();
+      resizeVisualizer();
+    });
+
+    window.onload = function () {
+      resizeStarfield();
+      resizeVisualizer();
+      requestAnimationFrame(animateLoop);
+    };
+  </script>
+</body>
+</html>
