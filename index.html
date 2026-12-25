@@ -51,6 +51,15 @@
       border: 1px solid rgba(232, 188, 98, 0.28);
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(248, 217, 142, 0.14);
       backdrop-filter: blur(12px);
+      transition: box-shadow 0.55s ease, border-color 0.55s ease;
+    }
+
+    .stage-card.chord-ringing {
+      border-color: rgba(248, 217, 142, 0.78);
+      box-shadow:
+        0 0 42px rgba(232, 188, 98, 0.34),
+        0 24px 60px rgba(0, 0, 0, 0.55),
+        inset 0 0 24px rgba(248, 217, 142, 0.14);
     }
 
     /* Gold Stage Button */
@@ -162,6 +171,14 @@
       transition: transform 0.1s ease, box-shadow 0.15s ease;
     }
 
+    .custom-slider-thumb.gliding {
+      transition: left 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.25s ease, box-shadow 0.3s ease;
+    }
+
+    .custom-slider-thumb.gliding-fast {
+      transition: left 0.25s ease-out, transform 0.2s ease, box-shadow 0.25s ease;
+    }
+
     .custom-slider-track.dragging .custom-slider-thumb {
       transform: translate(-50%, -50%) scale(1.12);
       box-shadow: 0 0 30px rgba(248, 217, 142, 0.95), 0 4px 14px rgba(0, 0, 0, 0.65);
@@ -219,6 +236,15 @@
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(8px); }
       to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .score-celebrate {
+      animation: scorePop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes scorePop {
+      0%   { opacity: 0; transform: scale(0.92) translateY(6px); }
+      60%  { opacity: 1; transform: scale(1.03) translateY(0); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
     }
 
     /* Vocal Sing Mode UI */
@@ -1349,11 +1375,14 @@
     }
 
     /* =========================================================================
-       3. STARLIGHT PARTICLES & LIVE HARMONIC VISUALIZER
+       3. STARLIGHT PARTICLES, SNOWFALL & CELEBRATION BURSTS + VISUALIZER
        ========================================================================= */
     const starCanvas = document.getElementById('starfieldCanvas');
     const starCtx = starCanvas.getContext('2d');
     let stars = [];
+    let snowflakes = [];
+    let burstParticles = [];
+    const CELEBRATION_GLYPHS = ['♪', '♫', '✦', '✨', '★'];
 
     function resizeStarfield() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1367,10 +1396,44 @@
         speed: Math.random() * 0.16 + 0.05,
         phase: Math.random() * Math.PI * 2
       }));
+      snowflakes = Array.from({ length: 24 }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: Math.random() * 2.1 + 0.9,
+        speedY: Math.random() * 0.38 + 0.16,
+        swayAmp: Math.random() * 0.5 + 0.2,
+        phase: Math.random() * Math.PI * 2
+      }));
+    }
+
+    function spawnCelebrationBurst(count = 36) {
+      const cx = window.innerWidth * 0.5;
+      const cy = window.innerHeight * 0.38;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+        const speed = 2.2 + Math.random() * 5.2;
+        const isGlyph = Math.random() < 0.45;
+        burstParticles.push({
+          x: cx + (Math.random() - 0.5) * 40,
+          y: cy + (Math.random() - 0.5) * 24,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2.0,
+          gravity: 0.075,
+          life: 1.0,
+          decay: 0.011 + Math.random() * 0.01,
+          size: isGlyph ? (13 + Math.random() * 9) : (2.2 + Math.random() * 2.8),
+          glyph: isGlyph ? CELEBRATION_GLYPHS[Math.floor(Math.random() * CELEBRATION_GLYPHS.length)] : null,
+          color: Math.random() < 0.72 ? '#f8d98e' : '#6ee7b7',
+          rotation: (Math.random() - 0.5) * 0.6,
+          vRot: (Math.random() - 0.5) * 0.06
+        });
+      }
     }
 
     function drawStarfield(t) {
       starCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      // Rising golden stage dust
       for (const s of stars) {
         s.y -= s.speed;
         if (s.y < -4) {
@@ -1382,6 +1445,55 @@
         starCtx.beginPath();
         starCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
         starCtx.fill();
+      }
+
+      // Gentle falling Christmas snowfall
+      for (const f of snowflakes) {
+        f.y += f.speedY;
+        f.x += Math.sin(t * 0.0009 + f.phase) * f.swayAmp;
+        if (f.y > window.innerHeight + 6) {
+          f.y = -6;
+          f.x = Math.random() * window.innerWidth;
+        }
+        starCtx.fillStyle = 'rgba(251, 246, 235, 0.24)';
+        starCtx.beginPath();
+        starCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        starCtx.fill();
+      }
+
+      // Golden celebration notes & sparkles
+      if (burstParticles.length > 0) {
+        for (let i = burstParticles.length - 1; i >= 0; i--) {
+          const p = burstParticles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += p.gravity;
+          p.vx *= 0.985;
+          p.rotation += p.vRot;
+          p.life -= p.decay;
+
+          if (p.life <= 0) {
+            burstParticles.splice(i, 1);
+            continue;
+          }
+
+          starCtx.save();
+          starCtx.globalAlpha = Math.max(0, p.life);
+          starCtx.translate(p.x, p.y);
+          starCtx.rotate(p.rotation);
+          starCtx.fillStyle = p.color;
+          if (p.glyph) {
+            starCtx.font = `600 ${Math.round(p.size)}px 'Playfair Display', Georgia, serif`;
+            starCtx.textAlign = 'center';
+            starCtx.textBaseline = 'middle';
+            starCtx.fillText(p.glyph, 0, 0);
+          } else {
+            starCtx.beginPath();
+            starCtx.arc(0, 0, p.size, 0, Math.PI * 2);
+            starCtx.fill();
+          }
+          starCtx.restore();
+        }
       }
     }
 
@@ -1935,6 +2047,7 @@
       pitchDetector.stop();
       audio.stopAll(0.18);
       visBloomTarget = 0.2;
+      el.gameScreen.classList.remove('chord-ringing');
 
       el.titleScreen.classList.toggle('hidden', name !== 'title');
       el.gameScreen.classList.toggle('hidden', name !== 'game');
@@ -1995,11 +2108,15 @@
       state.step1Auditioning = false;
       state.step1OffsetCents = randomStartOffset(55, 175);
 
+      el.gameScreen.classList.remove('chord-ringing');
       el.step1SliderTrack.classList.remove('disabled');
+      el.step1Thumb.classList.remove('gliding', 'gliding-fast');
+      el.step1UserMarker.style.transition = 'left 0.15s ease';
       setStep1SliderValue(0);
       el.step1TargetMarker.classList.add('hidden');
       el.step1UserMarker.classList.add('hidden');
       el.step1Feedback.classList.add('hidden');
+      el.step1Feedback.classList.remove('score-celebrate');
       el.replayPipeBtn.classList.remove('hidden');
       el.lockPitchBtn.classList.remove('hidden');
       el.goToStep2Btn.classList.add('hidden');
@@ -2087,8 +2204,19 @@
       state.step1Score = score;
       state.step1CentsError = centsErr;
 
-      const targetVal = -state.step1OffsetCents;
-      el.step1UserMarker.style.left = `${sliderValToPct(state.step1SliderVal)}%`;
+      // In Sing Mode, switch to the slider view to visually reveal where Kathy's voice landed!
+      let targetVal = -state.step1OffsetCents;
+      let userVal = state.step1SliderVal;
+      if (state.singMode) {
+        el.step1MicControls.classList.add('hidden');
+        el.step1SliderControls.classList.remove('hidden');
+        el.step1SliderHint.textContent = 'Where Your Voice Landed vs. Pitch Pipe';
+        targetVal = 0;
+        userVal = Math.max(-250, Math.min(250, centsErr));
+        setStep1SliderValue(userVal);
+      }
+
+      el.step1UserMarker.style.left = `${sliderValToPct(userVal)}%`;
       el.step1TargetMarker.style.left = `${sliderValToPct(targetVal)}%`;
       el.step1UserMarker.classList.remove('hidden');
       el.step1TargetMarker.classList.remove('hidden');
@@ -2098,10 +2226,13 @@
       if (absErr <= 4) {
         praise = 'Pitch Perfect!';
         visBloomTarget = 0.85;
+        el.gameScreen.classList.add('chord-ringing');
+        spawnCelebrationBurst(32);
         triggerHaptic([25, 45, 35]);
       } else if (absErr <= 12) {
         praise = 'Spot On!';
         visBloomTarget = 0.45;
+        spawnCelebrationBurst(18);
       } else if (absErr <= 30) {
         praise = 'Very Close!';
       }
@@ -2109,13 +2240,24 @@
       el.step1ScoreTitle.textContent = `${score}% — ${praise}`;
       el.step1CentsDetail.textContent = `${formatCents(centsErr)} from ${state.currentKey.display}`;
       el.step1Feedback.classList.remove('hidden');
+      el.step1Feedback.classList.add('score-celebrate');
 
       el.replayPipeBtn.classList.add('hidden');
       el.lockPitchBtn.classList.add('hidden');
       el.goToStep2Btn.classList.remove('hidden');
 
+      // If off-center, smoothly slide the thumb & marker onto the true pitch pipe tonic
+      if (absErr > 5) {
+        addTimer(() => {
+          el.step1Thumb.classList.add('gliding');
+          el.step1UserMarker.style.transition = 'left 0.85s cubic-bezier(0.22, 1, 0.36, 1)';
+          el.step1Thumb.style.left = `${sliderValToPct(targetVal)}%`;
+          el.step1UserMarker.style.left = `${sliderValToPct(targetVal)}%`;
+        }, 420);
+      }
+
       // Brief confirmation chime on the true tonic
-      audio.playPitchPipe(targetFreq, 0.85);
+      audio.playPitchPipe(targetFreq, 0.95);
     }
 
     /* =========================================================================
@@ -2132,6 +2274,7 @@
       state.step2Auditioning = false;
       state.step2OffsetCents = randomStartOffset(55, 165);
 
+      el.gameScreen.classList.remove('chord-ringing');
       el.stepBadge.textContent = `Step 2: Sing ${VOICE_PARTS[state.missingVoiceIdx]}`;
       el.tagTitle.textContent = `${state.currentTag.name} in ${state.currentKey.display}`;
       el.tagSubtitle.textContent = state.currentTag.subtitle;
@@ -2142,10 +2285,13 @@
       el.step2Area.classList.remove('hidden');
 
       el.step2SliderTrack.classList.remove('disabled');
+      el.step2Thumb.classList.remove('gliding', 'gliding-fast');
+      el.step2UserMarker.style.transition = 'left 0.15s ease';
       setStep2SliderValue(0);
       el.step2TargetMarker.classList.add('hidden');
       el.step2UserMarker.classList.add('hidden');
       el.step2Feedback.classList.add('hidden');
+      el.step2Feedback.classList.remove('score-celebrate');
       el.step2AngelBadge.classList.add('hidden');
       el.step2GlideNote.classList.add('hidden');
 
@@ -2386,9 +2532,20 @@
       });
       updateRunningScore();
 
+      // In Sing Mode, reveal the slider to show where Kathy's voice landed before gliding/ringing!
+      let targetVal = -state.step2OffsetCents;
+      let userVal = state.step2SliderVal;
+      if (state.singMode) {
+        el.step2MicControls.classList.add('hidden');
+        el.step2SliderControls.classList.remove('hidden');
+        el.step2SliderHint.textContent = 'Where Your Voice Landed vs. Pure Just Intonation';
+        targetVal = 0;
+        userVal = Math.max(-250, Math.min(250, centsErr));
+        setStep2SliderValue(userVal);
+      }
+
       // Show markers on slider
-      const targetVal = -state.step2OffsetCents;
-      el.step2UserMarker.style.left = `${sliderValToPct(state.step2SliderVal)}%`;
+      el.step2UserMarker.style.left = `${sliderValToPct(userVal)}%`;
       el.step2TargetMarker.style.left = `${sliderValToPct(targetVal)}%`;
       el.step2UserMarker.classList.remove('hidden');
       el.step2TargetMarker.classList.remove('hidden');
@@ -2402,6 +2559,7 @@
       el.step2ScoreTitle.textContent = `${score}% — ${headline}`;
       el.step2CentsDetail.textContent = `${VOICE_PARTS[state.missingVoiceIdx]}: ${formatCents(centsErr)}`;
       el.step2Feedback.classList.remove('hidden');
+      el.step2Feedback.classList.add('score-celebrate');
 
       el.replayTagBtn.classList.add('hidden');
       el.lockChordBtn.classList.add('hidden');
@@ -2413,17 +2571,24 @@
       if (absErr <= 12) {
         // Nailed it! Gently lock into exact Just Intonation and linger ~3.5s
         audio.glideVoiceFreq('userStep2', targetFreq, 0.22);
+        el.step2Thumb.classList.add('gliding-fast');
+        el.step2Thumb.style.left = `${sliderValToPct(targetVal)}%`;
+        el.step2UserMarker.style.left = `${sliderValToPct(targetVal)}%`;
+
         renderChordPills(state.currentTag.steps.length - 1, true);
         renderQuartetCards(true, false);
+        el.gameScreen.classList.add('chord-ringing');
         visBloomTarget = 1.0;
         triggerHaptic([30, 50, 40]);
 
         if (absErr <= 5) {
-          // Ethereal "Angel Voice" overtone shimmer for ±5¢ ring!
+          // Ethereal "Angel Voice" overtone shimmer + grand golden burst for ±5¢ ring!
           el.step2AngelBadge.classList.remove('hidden');
           audio.playAngelOvertone(state.roundBaseFreq, 3.3);
+          spawnCelebrationBurst(54);
           el.visualizerCaption.textContent = '✨ Angel Voice Overtone Ringing! ✨';
         } else {
+          spawnCelebrationBurst(26);
           el.visualizerCaption.textContent = '✨ Ringing in Pure Just Intonation ✨';
         }
 
@@ -2432,20 +2597,24 @@
           visBloomTarget = 0.22;
         }, 3500);
       } else {
-        // Hold submitted note 0.8s, then smoothly glide into Just Intonation and linger 3s
+        // Hold submitted note 0.8s, then smoothly glide BOTH audio & slider into Just Intonation and linger 3s
         el.step2GlideNote.classList.remove('hidden');
         el.visualizerCaption.textContent = 'Listening to your note...';
 
         addTimer(() => {
           el.visualizerCaption.textContent = 'Gliding into Pure Just Intonation...';
           audio.glideVoiceFreq('userStep2', targetFreq, 0.85);
-          el.step2UserMarker.style.transition = 'left 0.85s ease-in-out';
+          el.step2Thumb.classList.add('gliding');
+          el.step2UserMarker.style.transition = 'left 0.85s cubic-bezier(0.22, 1, 0.36, 1)';
+          el.step2Thumb.style.left = `${sliderValToPct(targetVal)}%`;
           el.step2UserMarker.style.left = `${sliderValToPct(targetVal)}%`;
 
           addTimer(() => {
             renderChordPills(state.currentTag.steps.length - 1, true);
             renderQuartetCards(true, false);
+            el.gameScreen.classList.add('chord-ringing');
             visBloomTarget = 1.0;
+            spawnCelebrationBurst(18);
             el.visualizerCaption.textContent = '✨ Ahh... hear it lock & ring! ✨';
             el.step2UserMarker.style.transition = 'left 0.15s ease';
           }, 850);
@@ -2543,6 +2712,7 @@
         });
       });
       audio.playAngelOvertone(base, 2.8);
+      spawnCelebrationBurst(65);
       addTimer(() => audio.stopAll(0.75), 2900);
     }
 
